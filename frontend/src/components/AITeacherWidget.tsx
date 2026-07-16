@@ -27,6 +27,7 @@ export default function AITeacherWidget() {
   const [listening, setListening] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
+  const lastInputFromMic = useRef(false);
 
   // Load chat history from sessionStorage
   useEffect(() => {
@@ -35,10 +36,10 @@ export default function AITeacherWidget() {
       setMessages(JSON.parse(saved));
     } else if (user) {
       // Set initial welcome greeting
-      const helloMessage = user.nativeLanguage === 'hi' 
-        ? "नमस्ते! मैं आपकी AI इंग्लिश टीचर हूँ। आप मुझसे इंग्लिश ग्रामर, वोकैबलरी या किसी भी अन्य पाठ के बारे में पूछ सकते हैं। आज मैं आपकी कैसे मदद करूँ?"
-        : "Hello! I am your AI English Teacher. Feel free to ask me any grammar questions, vocabulary queries, or translate sentences. How can I help you today?";
-      setMessages([{ role: 'assistant', content: helloMessage }]);
+      setMessages([{
+        role: 'assistant',
+        content: "Hello! I am your AI English Teacher. I will reply in English and show Hindi meanings in brackets (हिंदी अर्थ, उच्चारण) to help you understand better. How can I help you today?"
+      }]);
     }
   }, [user]);
 
@@ -87,6 +88,7 @@ export default function AITeacherWidget() {
         .map((result: any) => result.transcript)
         .join('');
       setInput(transcript);
+      lastInputFromMic.current = true;
     };
 
     recognition.onend = () => {
@@ -122,7 +124,8 @@ export default function AITeacherWidget() {
         content: m.content
       }));
 
-      const data = await aiService.chat(userMsg, user?.nativeLanguage || 'en', chatHistory);
+      const data = await aiService.chat(userMsg, user?.nativeLanguage || 'en', chatHistory, lastInputFromMic.current);
+      lastInputFromMic.current = false;
 
       const assistantMsg: Message = {
         role: 'assistant',

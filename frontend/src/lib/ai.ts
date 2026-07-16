@@ -19,8 +19,8 @@ import type {
 } from '@/types';
 
 export const aiService = {
-  chat: async (message: string, nativeLanguage?: string, history?: { role: string; content: string }[]): Promise<ChatResponse> => {
-    const { data } = await api.post<ChatResponse>('/ai/chat', { message, nativeLanguage, history });
+  chat: async (message: string, nativeLanguage?: string, history?: { role: string; content: string }[], micActive?: boolean): Promise<ChatResponse> => {
+    const { data } = await api.post<ChatResponse>('/ai/chat', { message, nativeLanguage, history, micActive });
     return data;
   },
 

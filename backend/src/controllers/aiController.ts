@@ -44,7 +44,7 @@ const getDefaultLevel = (user: IUser): string => {
 
 export const chatWithTeacher = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { message, nativeLanguage, history } = req.body;
+    const { message, nativeLanguage, history, micActive } = req.body;
     const user = req.user!;
     const lang = nativeLanguage || getDefaultNativeLanguage(user);
     const level = getDefaultLevel(user);
@@ -60,6 +60,7 @@ export const chatWithTeacher = async (req: AuthRequest, res: Response): Promise<
       message,
       history: chatHistory,
       previousMistakes,
+      micActive,
     });
 
     res.json(result);

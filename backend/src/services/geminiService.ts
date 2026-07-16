@@ -35,6 +35,7 @@ export const chatWithTeacher = async (params: {
   message: string;
   history: { role: string; content: string }[];
   previousMistakes?: string[];
+  micActive?: boolean;
 }): Promise<{
   reply: string;
   corrections: { error: string; correction: string; explanation: string }[];

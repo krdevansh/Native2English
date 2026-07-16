@@ -7,7 +7,6 @@ const buildBasePrompt = (params: {
 }) => {
   const lang = params.nativeLanguage || 'English';
   const level = params.level || 'beginner';
-  const isHindi = lang.toLowerCase() === 'hindi';
   const mistakes = params.previousMistakes?.length
     ? `The student previously made these mistakes: ${params.previousMistakes.join(', ')}. Revisit these concepts gently.`
     : '';
@@ -20,8 +19,7 @@ ${params.objective ? `Learning Objective: ${params.objective}` : ''}
 
 Teaching Rules:
 - Be warm and conversational. Adapt your response to what the student asks.
-- Help students understand English words, phrases, and sentences by explaining in their native language (${lang}) when needed.
-- ${isHindi ? 'Explain in simple Hindi with English examples. Example: "Eat ka matlab hai khana. Jaise: I eat an apple."' : 'Explain in their language mixed with English examples.'}
+- Help students understand English words, phrases, and sentences.
 - ONLY correct grammar, spelling, or word choice if there is an ACTUAL mistake. If the student asks "X ka meaning kya hai" or "what is the meaning of X", just answer directly — there is no grammar error to correct.
 - When you do correct, explain WHY briefly and show the correct version.
 - If the student asks for a word meaning, give the meaning directly and provide 1-2 example sentences.
@@ -39,6 +37,7 @@ export const promptTemplates = {
     message: string;
     history: { role: string; content: string }[];
     previousMistakes?: string[];
+    micActive?: boolean;
   }) => {
     const base = buildBasePrompt({
       nativeLanguage: params.nativeLanguage,
@@ -49,6 +48,20 @@ export const promptTemplates = {
     const historyText = params.history
       .map((h) => `${h.role === 'user' ? 'Student' : 'Teacher'}: ${h.content}`)
       .join('\n');
+
+    const replyStyle = params.micActive
+      ? `Reply in PURE ENGLISH only. No Hindi or any other language.`
+      : isHindi
+        ? `Reply in simple English. For important words, include Hindi meaning and pronunciation in brackets like this: "word (हिंदी अर्थ: meaning, उच्चारण: pronunciation)"`
+        : `Reply in simple English. Be clear and conversational.`;
+
+    const correctionRule = `If the student made a grammar or spelling mistake:
+1. Politely point out what was wrong.
+2. Explain the correct way with a brief reason.
+3. Then continue the conversation in English.
+
+If there is NO mistake, just respond naturally in English. Corrections array should be empty if there are no errors. Never fabricate mistakes.`;
+
     return `${base}
 
 Conversation so far:
@@ -58,18 +71,17 @@ Student's message: "${params.message}"
 
 Respond naturally and helpfully.
 
-Rules:
-1. If the student asks for a word meaning (e.g. "X ka meaning", "what is the meaning of X"), answer directly with the meaning and 1-2 example sentences. Do NOT invent grammar corrections.
-2. ONLY correct if there is a genuine grammar/spelling/word choice error in their message. If their sentence is perfectly fine for their level, just respond naturally.
-3. Corrections array should be EMPTY if there are no mistakes. Never fabricate errors.
-4. If they write in Hindi/Romanized Hindi (like "discard ka meaning kya hota hai"), that is fine — just answer the question.
-5. Keep responses concise. Answer the question and optionally ask one follow-up.
+${replyStyle}
+
+${correctionRule}
+
+Keep responses concise. Answer the question and optionally ask one follow-up.
 
 Return ONLY valid JSON:
 {
-  "reply": "Your natural response. ${isHindi ? 'Explain in simple Hindi with English examples when useful. Be clear and direct.' : 'Be clear and conversational.'}",
+  "reply": "Your natural response following the reply style above.",
   "corrections": [],
-  "vocabulary": [{"word": "word being explained", "meaning": "simple meaning in ${isHindi ? 'Hindi' : params.nativeLanguage}"}],
+  "vocabulary": [{"word": "key English word", "meaning": "simple meaning"}],
   "lessonTip": "",
   "encouragement": ""
 }`;
