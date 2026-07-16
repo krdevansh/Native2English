@@ -11,7 +11,7 @@ import AnimatedButton from '@/components/AnimatedButton';
 import { useAuth } from '@/hooks/useAuth';
 import { useAuthStore } from '@/store/useAuthStore';
 import api from '@/lib/api';
-import { HiCog, HiBell, HiLockClosed, HiGlobe, HiTranslate, HiShieldCheck, HiUser, HiSave, HiX, HiEye, HiEyeOff, HiIdentification, HiCalendar, HiAcademicCap } from 'react-icons/hi';
+import { HiCog, HiBell, HiLockClosed, HiGlobe, HiTranslate, HiShieldCheck, HiUser, HiSave, HiX, HiEye, HiEyeOff, HiIdentification, HiCalendar, HiAcademicCap, HiTrash } from 'react-icons/hi';
 
 const genderOptions = [
   { value: 'male', label: 'Male' },
@@ -47,6 +47,8 @@ export default function Settings() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [changingPw, setChangingPw] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<SettingsForm>();
 
@@ -101,6 +103,22 @@ export default function Settings() {
       toast.error(err.response?.data?.message || 'Failed to change password');
     } finally {
       setChangingPw(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await api.delete('/profile/account');
+      toast.success('Account deleted. Sorry to see you go!');
+      const logout = useAuthStore.getState().logout;
+      await logout();
+      window.location.href = '/signup';
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'Failed to delete account');
+    } finally {
+      setDeleting(false);
+      setConfirmDelete(false);
     }
   };
 
@@ -296,6 +314,35 @@ export default function Settings() {
                     <span className="text-gray-700 dark:text-gray-200 font-medium">Two-Factor Auth</span>
                   </div>
                   <span className="text-sm text-gray-500 dark:text-gray-400">Disabled</span>
+                </GlassCard>
+              </motion.div>
+
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>
+                <GlassCard className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <HiTrash className="w-5 h-5 text-red-400" />
+                      <span className="text-gray-700 dark:text-gray-200 font-medium">Delete Account</span>
+                    </div>
+                    {!confirmDelete ? (
+                      <button onClick={() => setConfirmDelete(true)}
+                        className="text-sm text-red-500 hover:text-red-600 font-medium hover:underline cursor-pointer">
+                        Delete
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-red-500">Are you sure?</span>
+                        <button onClick={handleDeleteAccount} disabled={deleting}
+                          className="px-3 py-1 text-xs font-semibold bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 cursor-pointer">
+                          {deleting ? 'Deleting...' : 'Yes'}
+                        </button>
+                        <button onClick={() => setConfirmDelete(false)}
+                          className="text-xs text-gray-400 hover:text-gray-600 font-medium hover:underline cursor-pointer">
+                          No
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </GlassCard>
               </motion.div>
             </div>

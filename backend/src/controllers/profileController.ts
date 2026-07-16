@@ -104,6 +104,15 @@ export const switchLanguage = async (req: AuthRequest, res: Response): Promise<v
   return updateProfile(req, res);
 };
 
+export const deleteAccount = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    await User.findByIdAndDelete(req.user!._id);
+    res.json({ message: 'Account deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: (error as Error).message });
+  }
+};
+
 export const updatePassword = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { currentPassword, newPassword } = req.body;
