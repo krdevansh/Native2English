@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -31,6 +31,11 @@ export default function Grammar() {
   const [answers, setAnswers] = useState<number[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState(0);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  const scrollToContent = () => {
+    setTimeout(() => contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  };
 
   // Sync selected chapter if level changes
   useEffect(() => {
@@ -51,6 +56,7 @@ export default function Grammar() {
     setAnswers([]);
     setSubmitted(false);
     setScore(0);
+    scrollToContent();
   };
 
   const generateLesson = async () => {
@@ -157,7 +163,7 @@ export default function Grammar() {
           </div>
 
           {/* Right Column: Main Content Area */}
-          <div className="md:col-span-2 space-y-6">
+          <div ref={contentRef} className="md:col-span-2 space-y-6">
             <GlassCard className="p-6">
               
               {/* Tab Selector */}
@@ -172,7 +178,7 @@ export default function Grammar() {
                   return (
                     <button
                       key={tab.id}
-                      onClick={() => setActiveTab(tab.id as any)}
+                      onClick={() => { setActiveTab(tab.id as any); scrollToContent(); }}
                       className={`flex items-center gap-2 px-5 py-3 border-b-2 text-sm font-semibold transition-all -mb-px ${
                         isActive
                           ? 'border-purple-500 text-purple-600 dark:text-purple-400'

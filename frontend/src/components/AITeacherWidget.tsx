@@ -121,7 +121,7 @@ export default function AITeacherWidget() {
             initial={{ opacity: 0, scale: 0.9, y: 50 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 50 }}
-            className="absolute bottom-16 right-0 w-[calc(100vw-48px)] sm:w-96 max-h-[80vh] glass bg-white/95 dark:bg-gray-900/95 border border-purple-100 dark:border-purple-900/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+            className="fixed sm:absolute bottom-0 right-0 w-full sm:w-96 h-dvh sm:h-auto sm:max-h-[80vh] sm:bottom-16 sm:rounded-3xl glass bg-white/95 dark:bg-gray-900/95 border border-purple-100 dark:border-purple-900/30 shadow-2xl flex flex-col overflow-hidden"
           >
             
             {/* Header */}
