@@ -39,6 +39,7 @@ export default function ListeningPage() {
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [currentCharIndex, setCurrentCharIndex] = useState(-1);
 
   const [currentSentenceIdx, setCurrentSentenceIdx] = useState(0);
   const [userInput, setUserInput] = useState('');
@@ -101,9 +102,14 @@ export default function ListeningPage() {
 
   const handlePlayPassage = () => {
     if (!passage?.passage) return;
-    if (isPlaying) { stopSpeaking(); setIsPlaying(false); return; }
+    if (isPlaying) { stopSpeaking(); setIsPlaying(false); setCurrentCharIndex(-1); return; }
     const textToSpeak = `${passage.title}. ${passage.passage}`;
-    const utterance = speakText(textToSpeak, () => setIsPlaying(false));
+    setCurrentCharIndex(0);
+    const utterance = speakText(
+      textToSpeak,
+      () => { setIsPlaying(false); setCurrentCharIndex(-1); },
+      (charIndex) => setCurrentCharIndex(charIndex)
+    );
     if (utterance) setIsPlaying(true);
   };
 
@@ -244,11 +250,11 @@ export default function ListeningPage() {
           <AnimatePresence mode="wait">
             {mode === 'passage' && passage && !error && (
               <motion.div key="passage" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-6">
-                <GlassCard className="p-6 text-center border-l-4 border-l-teal-500 bg-teal-50/20 dark:bg-teal-900/10">
+                <GlassCard className="p-6 border-l-4 border-l-teal-500 bg-teal-50/20 dark:bg-teal-900/10">
                   <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{passage.title}</h2>
                   <p className="text-xs text-gray-400 mb-6 capitalize font-semibold tracking-wider">Level: {passage.level || level}</p>
 
-                  <div className="flex flex-col items-center justify-center gap-4">
+                  <div className="flex flex-col items-center justify-center gap-4 mb-6">
                     <div className="flex gap-1 items-center h-8 justify-center mb-2">
                       {[1, 2, 3, 4, 5].map((bar) => (
                         <motion.div
@@ -268,6 +274,48 @@ export default function ListeningPage() {
                       {isPlaying ? <><HiVolumeOff className="w-6 h-6" /> Stop</> : <><HiVolumeUp className="w-6 h-6" /> Listen to Passage</>}
                     </button>
                     <p className="text-xs text-gray-400 mt-2">Listen to the passage carefully, then answer the questions below.</p>
+                  </div>
+
+                  {passage.translations?.passage && (
+                    <details className="mb-4 text-left">
+                      <summary className="text-xs text-teal-600 cursor-pointer hover:underline font-medium">
+                        Translation
+                      </summary>
+                      <p className="text-xs text-gray-500 mt-2 p-3 bg-white/50 dark:bg-gray-800/50 rounded-xl">
+                        {passage.translations.passage}
+                      </p>
+                    </details>
+                  )}
+
+                  <div className="text-left p-4 bg-white/60 dark:bg-gray-800/60 rounded-xl max-h-60 overflow-y-auto">
+                    <p className="text-sm text-gray-700 dark:text-gray-200 leading-relaxed">
+                      {(() => {
+                        const fullText = `${passage.title}. ${passage.passage}`;
+                        const sentences = fullText.match(/[^.!?]+[.!?]+/g) || [fullText];
+                        let charOffset = 0;
+                        return sentences.map((s: string, i: number) => {
+                          const start = charOffset;
+                          const end = charOffset + s.length;
+                          charOffset = end;
+                          const isActive = currentCharIndex >= start && currentCharIndex < end;
+                          const isDimmed = currentCharIndex >= 0 && !isActive;
+                          return (
+                            <span
+                              key={i}
+                              className={`transition-all duration-300 ${
+                                isActive
+                                  ? 'bg-teal-200 dark:bg-teal-700/60 text-gray-900 dark:text-white font-medium rounded px-0.5'
+                                  : isDimmed
+                                    ? 'opacity-40'
+                                    : ''
+                              }`}
+                            >
+                              {s}{' '}
+                            </span>
+                          );
+                        });
+                      })()}
+                    </p>
                   </div>
                 </GlassCard>
 
