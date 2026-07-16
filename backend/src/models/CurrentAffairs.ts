@@ -21,7 +21,7 @@ export interface ICurrentAffairs extends Document {
   whyImportantCGL: string;
   mcqs: IMcqQuestion[];
   memoryTricks: string;
-  revisionNotes: string;
+  revisionNotes: string[];
   difficulty: 'easy' | 'medium' | 'hard';
   tags: string[];
   timePeriod?: string;
@@ -47,7 +47,7 @@ const currentAffairsSchema = new Schema<ICurrentAffairs>(
       explanationIncorrect: [{ type: String }]
     }],
     memoryTricks: { type: String },
-    revisionNotes: { type: String },
+    revisionNotes: [{ type: String }],
     difficulty: { type: String, enum: ['easy', 'medium', 'hard'], default: 'medium' },
     tags: [{ type: String }],
     timePeriod: { type: String }
