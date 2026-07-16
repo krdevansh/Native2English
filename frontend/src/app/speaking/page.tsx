@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import toast from 'react-hot-toast';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -9,11 +9,12 @@ import LoadingScreen from '@/components/LoadingScreen';
 import ErrorState from '@/components/ErrorState';
 import { aiService } from '@/lib/ai';
 import { useAuth } from '@/hooks/useAuth';
+import { speakText, stopSpeaking } from '@/lib/speech';
 import {
   HiMicrophone, HiStop, HiRefresh, HiCheckCircle,
   HiChartBar, HiStar, HiLightningBolt, HiChat, HiUser,
   HiUserGroup, HiHeart, HiAcademicCap, HiShoppingBag,
-  HiGlobe, HiOfficeBuilding, HiSparkles, HiPlay, HiTranslate,
+  HiGlobe, HiOfficeBuilding, HiSparkles, HiPlay, HiTranslate, HiVolumeUp,
 } from 'react-icons/hi';
 
 const roleplays = [
@@ -41,6 +42,7 @@ export default function Speaking() {
   const [activeConversation, setActiveConversation] = useState<{ user: string; ai: string }[]>([]);
   const [selectedRoleplay, setSelectedRoleplay] = useState('teacher');
   const [liveTranscript, setLiveTranscript] = useState('');
+  const [isAiSpeaking, setIsAiSpeaking] = useState(false);
   const recognitionRef = useRef<any>(null);
   const finalTranscriptRef = useRef('');
 
@@ -65,6 +67,8 @@ export default function Speaking() {
   };
 
   const startRecording = useCallback(async () => {
+    stopSpeaking();
+    setIsAiSpeaking(false);
     try {
       const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (!SpeechRecognitionAPI) {
@@ -103,8 +107,21 @@ export default function Speaking() {
         setLiveTranscript('');
 
         if (mode === 'roleplay') {
-          const transcript = finalTranscriptRef.current.trim() || `(Voice input for ${roleplays.find((r) => r.id === selectedRoleplay)?.label} roleplay)`;
-          setActiveConversation((prev) => [...prev, { user: transcript, ai: 'Great response! Let me continue the conversation...' }]);
+          const transcript = finalTranscriptRef.current.trim();
+          if (!transcript) {
+            toast.error('No speech detected. Please speak into the microphone.');
+            return;
+          }
+          const prevAiMsg = activeConversation.length > 0 ? activeConversation[activeConversation.length - 1].ai : '';
+          const convHistory = activeConversation.map(m => ({ role: m.user ? 'user' as const : 'assistant' as const, content: m.user || m.ai }));
+          const userMsg = transcript;
+          try {
+            const aiReply = await aiService.chat(userMsg, user?.nativeLanguage, convHistory, true);
+            const replyText = aiReply.reply || 'Great response! Keep going.';
+            setActiveConversation((prev) => [...prev, { user: transcript, ai: replyText }]);
+          } catch {
+            setActiveConversation((prev) => [...prev, { user: transcript, ai: 'Great response! Let me continue the conversation...' }]);
+          }
           toast.success('Response recorded');
         } else {
           const transcript = finalTranscriptRef.current.trim();
@@ -148,6 +165,16 @@ export default function Speaking() {
       setIsRecording(false);
     }
   }, []);
+
+  useEffect(() => {
+    if (activeConversation.length > 0) {
+      const lastMsg = activeConversation[activeConversation.length - 1];
+      if (lastMsg.ai && !isRecording) {
+        setIsAiSpeaking(true);
+        const utterance = speakText(lastMsg.ai, () => setIsAiSpeaking(false));
+      }
+    }
+  }, [activeConversation, isRecording]);
 
   const startRoleplay = async () => {
     setLoading(true);
@@ -408,7 +435,16 @@ export default function Speaking() {
                       {msg.ai && (
                         <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="flex justify-end mb-2">
                           <GlassCard className="p-3 max-w-[80%] bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
-                            <p className="text-sm text-gray-700 dark:text-gray-200">{msg.ai}</p>
+                            <div className="flex items-start gap-2">
+                              <p className="text-sm text-gray-700 dark:text-gray-200 flex-1">{msg.ai}</p>
+                              <button
+                                onClick={(e) => { e.stopPropagation(); stopSpeaking(); setIsAiSpeaking(true); speakText(msg.ai, () => setIsAiSpeaking(false)); }}
+                                className="p-1 rounded-lg hover:bg-green-200 dark:hover:bg-green-700/30 text-green-600 shrink-0"
+                                title="Play aloud"
+                              >
+                                <HiVolumeUp className="w-4 h-4" />
+                              </button>
+                            </div>
                           </GlassCard>
                         </motion.div>
                       )}
@@ -419,6 +455,21 @@ export default function Speaking() {
 
               {activeConversation.length > 0 && (
                 <div className="text-center">
+                  {isAiSpeaking && (
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center justify-center gap-2 mb-4">
+                      <div className="flex gap-0.5 items-center">
+                        {[1, 2, 3].map((i) => (
+                          <motion.div
+                            key={i}
+                            className="w-1 h-4 bg-green-500 rounded-full"
+                            animate={{ height: [4, 16, 4] }}
+                            transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.15 }}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-sm text-green-600 font-medium">AI is speaking...</span>
+                    </motion.div>
+                  )}
                   <motion.button
                     onClick={isRecording ? stopRecording : startRecording}
                     className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center transition-all ${
@@ -432,7 +483,7 @@ export default function Speaking() {
                       <HiMicrophone className="w-8 h-8 text-white" />
                     )}
                   </motion.button>
-                  <p className="text-sm text-gray-500 mt-2">{isRecording ? 'Recording' : 'Tap to speak'}</p>
+                  <p className="text-sm text-gray-500 mt-2">{isRecording ? 'Recording' : isAiSpeaking ? 'Listening... tap to reply' : 'Tap to speak'}</p>
                 </div>
               )}
             </motion.div>
