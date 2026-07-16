@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { HiSparkles, HiX, HiPaperAirplane, HiVolumeUp, HiCheckCircle, HiLightBulb, HiPlus } from 'react-icons/hi';
+import { HiSparkles, HiX, HiPaperAirplane, HiVolumeUp, HiCheckCircle, HiLightBulb, HiPlus, HiMicrophone } from 'react-icons/hi';
 import { useAuth } from '@/hooks/useAuth';
 import { aiService } from '@/lib/ai';
 import { speakText } from '@/lib/speech';
@@ -24,7 +24,9 @@ export default function AITeacherWidget() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [listening, setListening] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
 
   // Load chat history from sessionStorage
   useEffect(() => {
@@ -47,10 +49,59 @@ export default function AITeacherWidget() {
     }
   }, [messages, loading]);
 
+  // Cleanup speech recognition on unmount
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort();
+    };
+  }, []);
+
   // Save chat history to sessionStorage
   const saveHistory = (msgs: Message[]) => {
     setMessages(msgs);
     sessionStorage.setItem('ai_teacher_chat_history', JSON.stringify(msgs));
+  };
+
+  const handleMicClick = () => {
+    if (listening) {
+      recognitionRef.current?.abort();
+      setListening(false);
+      return;
+    }
+
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast.error('Speech recognition is not supported in your browser.');
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+    recognition.lang = 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onresult = (event: any) => {
+      const transcript = Array.from(event.results)
+        .map((result: any) => result[0])
+        .map((result: any) => result.transcript)
+        .join('');
+      setInput(transcript);
+    };
+
+    recognition.onend = () => {
+      setListening(false);
+    };
+
+    recognition.onerror = (event: any) => {
+      setListening(false);
+      if (event.error === 'not-allowed') {
+        toast.error('Microphone access denied. Please allow microphone permissions.');
+      }
+    };
+
+    recognition.start();
+    setListening(true);
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
@@ -215,6 +266,17 @@ export default function AITeacherWidget() {
                 placeholder="Ask me a question..."
                 className="flex-1 px-4 py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-500/50 text-sm text-gray-900 dark:text-white placeholder-gray-400"
               />
+              <button
+                type="button"
+                onClick={handleMicClick}
+                className={`p-2.5 rounded-xl transition-colors flex-shrink-0 ${
+                  listening
+                    ? 'bg-red-500 text-white shadow-md animate-pulse'
+                    : 'bg-gray-200 dark:bg-gray-700 text-gray-500 hover:bg-gray-300 dark:hover:bg-gray-600'
+                }`}
+              >
+                <HiMicrophone className="w-4 h-4" />
+              </button>
               <button
                 type="submit"
                 disabled={!input.trim() || loading}
