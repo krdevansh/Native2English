@@ -118,6 +118,19 @@ export const updatePassword = async (req: AuthRequest, res: Response): Promise<v
     const { currentPassword, newPassword } = req.body;
     const user = await User.findById(req.user!._id).select('+password');
 
+    // Google users don't have a password — skip current password check
+    if (user?.authProvider === 'google') {
+      if (!newPassword) {
+        res.status(400).json({ message: 'New password is required' });
+        return;
+      }
+      user.password = newPassword;
+      user.authProvider = 'email';
+      await user.save();
+      res.json({ message: 'Password set successfully. You can now log in with email and password.' });
+      return;
+    }
+
     if (!user || !(await user.comparePassword(currentPassword))) {
       res.status(400).json({ message: 'Current password is incorrect' });
       return;

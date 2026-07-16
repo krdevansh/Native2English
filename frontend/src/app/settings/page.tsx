@@ -277,19 +277,21 @@ export default function Settings() {
                 <GlassCard className="p-6">
                   <div className="flex items-center gap-3 mb-4">
                     <HiLockClosed className="w-5 h-5 text-gray-400" />
-                    <span className="text-gray-700 dark:text-gray-200 font-medium">Change Password</span>
+                    <span className="text-gray-700 dark:text-gray-200 font-medium">{user?.authProvider === 'google' ? 'Set Password' : 'Change Password'}</span>
                   </div>
                   <div className="space-y-3">
-                    <div className="relative">
-                      <HiLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 z-10" />
-                      <input type={showCurrentPw ? 'text' : 'password'} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)}
-                        placeholder="Current password" autoComplete="current-password"
-                        className="w-full px-4 py-3 pl-10 bg-white/50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 text-gray-900 dark:text-white placeholder-gray-400" />
-                      <button type="button" onClick={() => setShowCurrentPw(!showCurrentPw)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-purple-600 transition-colors">
-                        {showCurrentPw ? <HiEyeOff className="w-5 h-5" /> : <HiEye className="w-5 h-5" />}
-                      </button>
-                    </div>
+                    {user?.authProvider !== 'google' && (
+                      <div className="relative">
+                        <HiLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 z-10" />
+                        <input type={showCurrentPw ? 'text' : 'password'} value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="Current password" autoComplete="current-password"
+                          className="w-full px-4 py-3 pl-10 bg-white/50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 text-gray-900 dark:text-white placeholder-gray-400" />
+                        <button type="button" onClick={() => setShowCurrentPw(!showCurrentPw)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-purple-600 transition-colors">
+                          {showCurrentPw ? <HiEyeOff className="w-5 h-5" /> : <HiEye className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    )}
                     <div className="relative">
                       <HiLockClosed className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 z-10" />
                       <input type={showNewPw ? 'text' : 'password'} value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
@@ -301,8 +303,11 @@ export default function Settings() {
                       </button>
                     </div>
                     <AnimatedButton type="button" variant="outline" loading={changingPw} onClick={handleChangePassword} className="w-full sm:w-auto">
-                      Update Password
+                      {user?.authProvider === 'google' ? 'Set Password' : 'Update Password'}
                     </AnimatedButton>
+                    {user?.authProvider === 'google' && (
+                      <p className="text-xs text-gray-400">Set a password so you can login with email & password on any device.</p>
+                    )}
                   </div>
                 </GlassCard>
               </motion.div>
