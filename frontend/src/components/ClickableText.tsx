@@ -71,24 +71,23 @@ export default function ClickableText({ text, className = '' }: ClickableTextPro
     setError(null);
     setLoading(true);
 
-    // Calculate position relative to ClickableText container
+    // Calculate position relative to viewport, then clamp to prevent overflow
     const span = event.currentTarget;
     const spanRect = span.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const popupWidth = 288;
+    const padding = 12;
     
-    if (containerRef.current) {
-      const containerRect = containerRef.current.getBoundingClientRect();
-      const relativeTop = spanRect.top - containerRect.top;
-      const relativeLeft = spanRect.left - containerRect.left + spanRect.width / 2;
-      
-      // Determine if we should place the popup below (if clicked word is near the top of the container)
-      const placeBelow = relativeTop < 120;
-      
-      setPopupPosition({
-        top: relativeTop,
-        left: relativeLeft,
-        placeBelow,
-      });
-    }
+    let centerLeft = spanRect.left + spanRect.width / 2;
+    const halfPopup = popupWidth / 2;
+    if (centerLeft - halfPopup < padding) centerLeft = halfPopup + padding;
+    if (centerLeft + halfPopup > viewportWidth - padding) centerLeft = viewportWidth - halfPopup - padding;
+    
+    setPopupPosition({
+      top: spanRect.top,
+      left: centerLeft,
+      placeBelow: spanRect.top < 160,
+    });
 
     try {
       const data = await aiService.getWordInfo(cleanWord, user?.nativeLanguage);
@@ -156,13 +155,13 @@ export default function ClickableText({ text, className = '' }: ClickableTextPro
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.15 }}
             style={{
-              position: 'absolute',
+              position: 'fixed',
               top: popupPosition.placeBelow ? popupPosition.top + 28 : popupPosition.top - 8,
               left: `${popupPosition.left}px`,
               transform: popupPosition.placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)',
               zIndex: 50,
             }}
-            className="w-72 bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border border-purple-100 dark:border-purple-900/40 shadow-2xl rounded-2xl p-4 text-left select-none"
+            className="w-72 max-w-[calc(100vw-24px)] bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border border-purple-100 dark:border-purple-900/40 shadow-2xl rounded-2xl p-4 text-left select-none"
           >
             {/* Header info */}
             <div className="flex items-start justify-between mb-2">
