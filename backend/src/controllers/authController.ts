@@ -56,7 +56,7 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
     await user.save();
 
     await sendOTPEmail(email, otp);
-    sendUserResponse(user, res, 201);
+    res.status(201).json({ message: 'OTP sent to your email', email });
   } catch (error: any) {
     if (error.code === 11000) {
       res.status(400).json({ message: 'An account with this email already exists' });
@@ -123,7 +123,7 @@ export const verifyOTP = async (req: Request, res: Response): Promise<void> => {
     await user.save();
 
     await sendWelcomeEmail(email, user.name);
-    res.json({ message: 'Email verified successfully! Welcome to Native2English.' });
+    sendUserResponse(user, res);
   } catch (error) {
     res.status(500).json({ message: (error as Error).message || 'Server error during verification' });
   }

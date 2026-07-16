@@ -1,8 +1,8 @@
 'use client';
 import { useState, useRef, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { HiMail, HiExclamationCircle, HiCheckCircle, HiRefresh } from 'react-icons/hi';
+import { HiMail, HiExclamationCircle, HiRefresh } from 'react-icons/hi';
 import toast from 'react-hot-toast';
 import AuthLayout from '@/components/AuthLayout';
 import AnimatedButton from '@/components/AnimatedButton';
@@ -10,6 +10,8 @@ import { useAuth } from '@/hooks/useAuth';
 
 export default function VerifyOTP() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const emailParam = searchParams.get('email') || '';
   const { verifyOTP, loading, user, resendOTP, error: authError, clearError } = useAuth();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [error, setError] = useState<string | null>(null);
@@ -60,14 +62,13 @@ export default function VerifyOTP() {
       setError('Please enter the full 6-digit OTP');
       return;
     }
-    const email = user?.email;
-    if (!email) {
+    if (!emailParam) {
       setError('No email found. Please sign up again.');
       router.push('/signup');
       return;
     }
     try {
-      await verifyOTP(email, code);
+      await verifyOTP(emailParam, code);
       toast.success('Email verified! Welcome aboard! 🎉');
       sessionStorage.removeItem('devAccess');
       router.push('/dev-login');
@@ -77,10 +78,10 @@ export default function VerifyOTP() {
   };
 
   const handleResend = async () => {
-    if (countdown > 0 || resending || !user?.email) return;
+    if (countdown > 0 || resending || !emailParam) return;
     setResending(true);
     try {
-      await resendOTP(user.email!);
+      await resendOTP(emailParam);
       toast.success('New OTP sent!');
       setCountdown(30);
     } catch (err: any) {
@@ -107,6 +108,11 @@ export default function VerifyOTP() {
       </AnimatePresence>
 
       <div className="space-y-8">
+        <div className="flex items-center gap-2 p-3 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-xl text-purple-600 dark:text-purple-400 text-sm">
+          <HiMail className="w-5 h-5 flex-shrink-0" />
+          <span>OTP sent to <strong>{emailParam}</strong></span>
+        </div>
+
         <div className="flex justify-center gap-2 sm:gap-3">
           {otp.map((digit, i) => (
             <input

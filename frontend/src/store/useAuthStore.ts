@@ -81,13 +81,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signup: async (data) => {
     set({ loading: true, error: null });
     try {
-      const res = await api.post('/auth/signup', data);
-      const user = res.data;
-      localStorage.setItem('user', JSON.stringify(user));
-      localStorage.setItem('accessToken', user.accessToken);
-      localStorage.setItem('refreshToken', user.refreshToken);
-      set({ user, loading: false });
-      return { message: res.data.message };
+      await api.post('/auth/signup', data);
+      set({ loading: false });
     } catch (err: any) {
       const message = err.response?.data?.message || 'Signup failed. Please try again.';
       set({ error: message, loading: false });
@@ -128,11 +123,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   verifyOTP: async (email, otp) => {
     set({ loading: true, error: null });
     try {
-      await api.post('/auth/verify-otp', { email, otp });
-      const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-      storedUser.isVerified = true;
-      localStorage.setItem('user', JSON.stringify(storedUser));
-      set((state) => ({ user: state.user ? { ...state.user, isVerified: true } : null, loading: false }));
+      const res = await api.post('/auth/verify-otp', { email, otp });
+      const user = res.data;
+      localStorage.setItem('user', JSON.stringify(user));
+      localStorage.setItem('accessToken', user.accessToken);
+      localStorage.setItem('refreshToken', user.refreshToken);
+      set({ user, loading: false });
     } catch (err: any) {
       const message = err.response?.data?.message || 'OTP verification failed';
       set({ error: message, loading: false });
