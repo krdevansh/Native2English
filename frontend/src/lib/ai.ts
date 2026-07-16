@@ -1,0 +1,106 @@
+import api from './api';
+import type {
+  ChatResponse,
+  LessonResponse,
+  ReadingPassage,
+  WritingEvaluation,
+  WritingLesson,
+  ListeningPassage,
+  DictationSentences,
+  SpeakingEvaluation,
+  GrammarLesson,
+  VocabularyResponse,
+  Quiz,
+  Homework,
+  LearningPlan,
+  WordInfo,
+  LessonCompletionData,
+  SpeakingQuestionsResponse
+} from '@/types';
+
+export const aiService = {
+  chat: async (message: string, nativeLanguage?: string, history?: { role: string; content: string }[]): Promise<ChatResponse> => {
+    const { data } = await api.post<ChatResponse>('/ai/chat', { message, nativeLanguage, history });
+    return data;
+  },
+
+  generateLesson: async (type: string, topic: string, nativeLanguage?: string): Promise<LessonResponse> => {
+    const { data } = await api.post<LessonResponse>('/ai/lesson', { type, topic, nativeLanguage });
+    return data;
+  },
+
+  generateReading: async (topic?: string, interests?: string[], nativeLanguage?: string, level?: string): Promise<ReadingPassage> => {
+    const { data } = await api.post<ReadingPassage>('/ai/reading', { topic, interests, nativeLanguage, level });
+    return data;
+  },
+
+  generateWritingLesson: async (type: string, level?: string, nativeLanguage?: string): Promise<WritingLesson> => {
+    const { data } = await api.post<WritingLesson>('/ai/writing-lesson', { type, level, nativeLanguage });
+    return data;
+  },
+
+  generateListeningPassage: async (topic?: string, level?: string, nativeLanguage?: string): Promise<ListeningPassage> => {
+    const { data } = await api.post<ListeningPassage>('/ai/listening-passage', { topic, level, nativeLanguage });
+    return data;
+  },
+
+  generateDictationSentences: async (topic?: string, level?: string, count?: number, nativeLanguage?: string): Promise<DictationSentences> => {
+    const { data } = await api.post<DictationSentences>('/ai/listening-dictation', { topic, level, count, nativeLanguage });
+    return data;
+  },
+
+  evaluateWriting: async (text: string, taskType?: string, nativeLanguage?: string): Promise<WritingEvaluation> => {
+    const { data } = await api.post<WritingEvaluation>('/ai/writing', { text, taskType, nativeLanguage });
+    return data;
+  },
+
+  evaluateSpeaking: async (transcription: string, prompt: string, nativeLanguage?: string): Promise<SpeakingEvaluation> => {
+    const { data } = await api.post<SpeakingEvaluation>('/ai/speaking', { transcription, prompt, nativeLanguage });
+    return data;
+  },
+
+  generateGrammar: async (topic: string, nativeLanguage?: string): Promise<GrammarLesson> => {
+    const { data } = await api.post<GrammarLesson>('/ai/grammar', { topic, nativeLanguage });
+    return data;
+  },
+
+  generateVocabulary: async (topic?: string, count?: number, nativeLanguage?: string): Promise<VocabularyResponse> => {
+    const { data } = await api.post<VocabularyResponse>('/ai/vocabulary', { topic, count, nativeLanguage });
+    return data;
+  },
+
+  generateQuiz: async (topic?: string, questionCount?: number, nativeLanguage?: string): Promise<Quiz> => {
+    const { data } = await api.post<Quiz>('/ai/quiz', { topic, questionCount, nativeLanguage });
+    return data;
+  },
+
+  generateHomework: async (weakTopics?: string[], nativeLanguage?: string): Promise<Homework> => {
+    const { data } = await api.post<Homework>('/ai/homework', { weakTopics, nativeLanguage });
+    return data;
+  },
+
+  getSpeakingQuestions: async (topic?: string, count?: number): Promise<SpeakingQuestionsResponse> => {
+    const { data } = await api.get<SpeakingQuestionsResponse>('/ai/speaking-questions', { params: { topic, count } });
+    return data;
+  },
+
+  generateLearningPlan: async (goals?: string[], nativeLanguage?: string): Promise<LearningPlan> => {
+    const { data } = await api.post<LearningPlan>('/ai/learning-plan', { goals, nativeLanguage });
+    return data;
+  },
+
+  completeLesson: async (lessonData: LessonCompletionData) => {
+    const { data } = await api.post('/ai/lesson/complete', lessonData);
+    return data;
+  },
+
+  getLearningPath: async () => {
+    const { data } = await api.get('/ai/learning-path');
+    return data;
+  },
+
+  getWordInfo: async (word: string, nativeLanguage?: string): Promise<WordInfo> => {
+    const { data } = await api.post<WordInfo>('/ai/word-info', { word, nativeLanguage });
+    return data;
+  },
+};
