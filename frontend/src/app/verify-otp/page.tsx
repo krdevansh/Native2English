@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect } from 'react';
+import { Suspense, useState, useRef, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HiMail, HiExclamationCircle, HiRefresh } from 'react-icons/hi';
@@ -8,7 +8,7 @@ import AuthLayout from '@/components/AuthLayout';
 import AnimatedButton from '@/components/AnimatedButton';
 import { useAuth } from '@/hooks/useAuth';
 
-export default function VerifyOTP() {
+function VerifyOTPContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const emailParam = searchParams.get('email') || '';
@@ -92,7 +92,7 @@ export default function VerifyOTP() {
   };
 
   return (
-    <AuthLayout title="Verify email" subtitle="Enter the 6-digit code sent to your email">
+    <>
       <AnimatePresence mode="wait">
         {error && (
           <motion.div
@@ -144,6 +144,16 @@ export default function VerifyOTP() {
           </button>
         </div>
       </div>
+    </>
+  );
+}
+
+export default function VerifyOTP() {
+  return (
+    <AuthLayout title="Verify email" subtitle="Enter the 6-digit code sent to your email">
+      <Suspense fallback={<div className="text-center py-8 text-gray-400">Loading...</div>}>
+        <VerifyOTPContent />
+      </Suspense>
     </AuthLayout>
   );
 }
