@@ -31,8 +31,9 @@ export default function Signup() {
     setSignupError(null);
     try {
       await signup(data);
+      sessionStorage.setItem('verifyEmail', data.email);
       toast.success('Account created! Check your email for OTP.');
-      router.push(`/verify-otp?email=${encodeURIComponent(data.email)}`);
+      router.push('/verify-otp');
     } catch (err: any) {
       setSignupError(err.response?.data?.message || 'Signup failed');
     }

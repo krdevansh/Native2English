@@ -1,6 +1,6 @@
 'use client';
-import { Suspense, useState, useRef, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HiMail, HiExclamationCircle, HiRefresh } from 'react-icons/hi';
 import toast from 'react-hot-toast';
@@ -8,16 +8,20 @@ import AuthLayout from '@/components/AuthLayout';
 import AnimatedButton from '@/components/AnimatedButton';
 import { useAuth } from '@/hooks/useAuth';
 
-function VerifyOTPContent() {
+export default function VerifyOTP() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const emailParam = searchParams.get('email') || '';
   const { verifyOTP, loading, user, resendOTP, error: authError, clearError } = useAuth();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [error, setError] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
   const [countdown, setCountdown] = useState(30);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const [email, setEmail] = useState('');
+
+  useEffect(() => {
+    const stored = sessionStorage.getItem('verifyEmail');
+    if (stored) setEmail(stored);
+  }, []);
 
   useEffect(() => {
     if (authError) {
@@ -34,6 +38,7 @@ function VerifyOTPContent() {
 
   useEffect(() => {
     if (user?.isVerified) {
+      sessionStorage.removeItem('verifyEmail');
       sessionStorage.removeItem('devAccess');
       router.push('/dev-login');
     }
@@ -62,14 +67,15 @@ function VerifyOTPContent() {
       setError('Please enter the full 6-digit OTP');
       return;
     }
-    if (!emailParam) {
+    if (!email) {
       setError('No email found. Please sign up again.');
       router.push('/signup');
       return;
     }
     try {
-      await verifyOTP(emailParam, code);
+      await verifyOTP(email, code);
       toast.success('Email verified! Welcome aboard! 🎉');
+      sessionStorage.removeItem('verifyEmail');
       sessionStorage.removeItem('devAccess');
       router.push('/dev-login');
     } catch (err: any) {
@@ -78,10 +84,10 @@ function VerifyOTPContent() {
   };
 
   const handleResend = async () => {
-    if (countdown > 0 || resending || !emailParam) return;
+    if (countdown > 0 || resending || !email) return;
     setResending(true);
     try {
-      await resendOTP(emailParam);
+      await resendOTP(email);
       toast.success('New OTP sent!');
       setCountdown(30);
     } catch (err: any) {
@@ -92,7 +98,7 @@ function VerifyOTPContent() {
   };
 
   return (
-    <>
+    <AuthLayout title="Verify email" subtitle="Enter the 6-digit code sent to your email">
       <AnimatePresence mode="wait">
         {error && (
           <motion.div
@@ -108,10 +114,12 @@ function VerifyOTPContent() {
       </AnimatePresence>
 
       <div className="space-y-8">
-        <div className="flex items-center gap-2 p-3 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-xl text-purple-600 dark:text-purple-400 text-sm">
-          <HiMail className="w-5 h-5 flex-shrink-0" />
-          <span>OTP sent to <strong>{emailParam}</strong></span>
-        </div>
+        {email && (
+          <div className="flex items-center gap-2 p-3 bg-purple-50 dark:bg-purple-900/20 border border-purple-200 dark:border-purple-800 rounded-xl text-purple-600 dark:text-purple-400 text-sm">
+            <HiMail className="w-5 h-5 flex-shrink-0" />
+            <span>OTP sent to <strong>{email}</strong></span>
+          </div>
+        )}
 
         <div className="flex justify-center gap-2 sm:gap-3">
           {otp.map((digit, i) => (
@@ -144,16 +152,6 @@ function VerifyOTPContent() {
           </button>
         </div>
       </div>
-    </>
-  );
-}
-
-export default function VerifyOTP() {
-  return (
-    <AuthLayout title="Verify email" subtitle="Enter the 6-digit code sent to your email">
-      <Suspense fallback={<div className="text-center py-8 text-gray-400">Loading...</div>}>
-        <VerifyOTPContent />
-      </Suspense>
     </AuthLayout>
   );
 }
