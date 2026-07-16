@@ -71,11 +71,13 @@ export default function ClickableText({ text, className = '' }: ClickableTextPro
     setError(null);
     setLoading(true);
 
-    // Calculate position relative to viewport, then clamp to prevent overflow
+    // Calculate position relative to viewport, then clamp to prevent overflow on all sides
     const span = event.currentTarget;
     const spanRect = span.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
     const popupWidth = 288;
+    const popupHeight = 220;
     const padding = 12;
     
     let centerLeft = spanRect.left + spanRect.width / 2;
@@ -83,10 +85,14 @@ export default function ClickableText({ text, className = '' }: ClickableTextPro
     if (centerLeft - halfPopup < padding) centerLeft = halfPopup + padding;
     if (centerLeft + halfPopup > viewportWidth - padding) centerLeft = viewportWidth - halfPopup - padding;
     
+    const placeBelow = spanRect.top < viewportHeight / 2;
+    
     setPopupPosition({
-      top: spanRect.top,
+      top: placeBelow
+        ? Math.min(spanRect.top + 28, viewportHeight - popupHeight - padding)
+        : Math.max(spanRect.top - 8, padding),
       left: centerLeft,
-      placeBelow: spanRect.top < 160,
+      placeBelow,
     });
 
     try {
@@ -135,8 +141,8 @@ export default function ClickableText({ text, className = '' }: ClickableTextPro
             <span
               key={i}
               onClick={(e) => handleWordClick(token, e)}
-              className={`clickable-word-span inline-block cursor-pointer px-0.5 rounded transition-all duration-150 underline decoration-dotted decoration-purple-400 dark:decoration-purple-600 underline-offset-4 hover:decoration-solid hover:bg-purple-100 dark:hover:bg-purple-900/30 hover:text-purple-600 dark:hover:text-purple-400 ${
-                isSelected ? 'bg-purple-200/80 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 font-medium scale-102' : ''
+              className={`clickable-word-span inline-block cursor-pointer ${
+                isSelected ? 'bg-purple-200/80 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 font-medium' : ''
               }`}
             >
               {token}

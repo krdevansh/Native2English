@@ -12,6 +12,7 @@ import api from '@/lib/api';
 import { aiService } from '@/lib/ai';
 import { speakText, stopSpeaking } from '@/lib/speech';
 import { useAuth } from '@/hooks/useAuth';
+import ClickableText from '@/components/ClickableText';
 import {
   HiChat, HiSparkles, HiLightningBolt, HiAcademicCap,
   HiRefresh, HiTrash, HiMicrophone, HiPaperAirplane,
@@ -292,7 +293,7 @@ export default function ChatPage() {
             <AnimatePresence>
               {messages.map((msg, i) => (
                 <AICard key={i} role={msg.role} delay={i * 0.05}>
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                  <ClickableText text={msg.content} className="text-sm leading-relaxed whitespace-pre-wrap" />
 
                   {msg.corrections && msg.corrections.length > 0 && (
                     <div className="mt-3 pt-3 border-t border-purple-200 dark:border-purple-800/50">
@@ -301,7 +302,7 @@ export default function ChatPage() {
                         <div key={ci} className="text-xs mb-2">
                           <span className="line-through text-red-400">{c.error}</span>
                           <span className="text-green-500 font-medium"> → {c.correction}</span>
-                          <p className="text-gray-500 dark:text-gray-400 mt-0.5">{c.explanation}</p>
+                          <ClickableText text={c.explanation} className="text-gray-500 dark:text-gray-400 mt-0.5" />
                         </div>
                       ))}
                     </div>
@@ -320,14 +321,14 @@ export default function ChatPage() {
                   {msg.lessonTip && (
                     <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
                       <p className="text-xs text-blue-600 dark:text-blue-400">
-                        <span className="font-semibold">💡 Tip:</span> {msg.lessonTip}
+                        <span className="font-semibold">Tip:</span> <ClickableText text={msg.lessonTip} className="inline" />
                       </p>
                     </div>
                   )}
 
                   {msg.encouragement && (
                     <p className="mt-2 text-xs text-green-600 dark:text-green-400 font-medium">
-                      ✨ {msg.encouragement}
+                      <ClickableText text={msg.encouragement} className="inline" />
                     </p>
                   )}
                 </AICard>

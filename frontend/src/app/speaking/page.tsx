@@ -10,6 +10,7 @@ import ErrorState from '@/components/ErrorState';
 import { aiService } from '@/lib/ai';
 import { useAuth } from '@/hooks/useAuth';
 import { speakText, stopSpeaking } from '@/lib/speech';
+import ClickableText from '@/components/ClickableText';
 import {
   HiMicrophone, HiStop, HiRefresh, HiCheckCircle,
   HiChartBar, HiStar, HiLightningBolt, HiChat, HiUser,
@@ -233,9 +234,9 @@ export default function Speaking() {
               {speakingQuestions?.questions?.length > 0 && (
                 <GlassCard className="p-6 mb-6 text-center">
                   <p className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Speaking Prompt</p>
-                  <p className="text-gray-600 dark:text-gray-300 italic">
-                    &ldquo;{speakingQuestions.questions[selectedQuestion]?.question}&rdquo;
-                  </p>
+                  <div className="text-gray-600 dark:text-gray-300 italic">
+                    &ldquo;<ClickableText text={speakingQuestions.questions[selectedQuestion]?.question} className="inline italic" />&rdquo;
+                  </div>
                   {speakingQuestions.questions[selectedQuestion]?.tips?.length > 0 && (
                     <div className="mt-3 flex justify-center gap-2 flex-wrap">
                       {speakingQuestions.questions[selectedQuestion].tips.map((tip: string, i: number) => (
@@ -343,7 +344,7 @@ export default function Speaking() {
 
               {result.feedback && (
                 <GlassCard className="p-5 mb-4">
-                  <p className="text-gray-700 dark:text-gray-200">{result.feedback}</p>
+                  <ClickableText text={result.feedback} className="text-gray-700 dark:text-gray-200" />
                 </GlassCard>
               )}
 
@@ -380,7 +381,7 @@ export default function Speaking() {
               {result.dailyPractice && (
                 <GlassCard className="p-4 mb-6 bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-800">
                   <p className="text-sm text-purple-600 dark:text-purple-400">
-                    <span className="font-semibold">Daily practice:</span> {result.dailyPractice}
+                    <span className="font-semibold">Daily practice:</span> <ClickableText text={result.dailyPractice} className="inline" />
                   </p>
                 </GlassCard>
               )}

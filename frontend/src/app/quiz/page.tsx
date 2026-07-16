@@ -8,6 +8,7 @@ import AnimatedButton from '@/components/AnimatedButton';
 import LoadingScreen from '@/components/LoadingScreen';
 import ErrorState from '@/components/ErrorState';
 import { aiService } from '@/lib/ai';
+import ClickableText from '@/components/ClickableText';
 import {
   HiClipboardList, HiRefresh, HiCheckCircle, HiLightningBolt,
   HiSparkles, HiClock, HiAcademicCap
@@ -137,7 +138,7 @@ export default function QuizPage() {
                         </span>
                       </div>
                       <p className="font-semibold text-gray-900 dark:text-white mb-3">
-                        {qIdx + 1}. {q.question}
+                        {qIdx + 1}. <ClickableText text={q.question} className="inline" />
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {q.options?.map((opt: string, oIdx: number) => {
@@ -158,7 +159,7 @@ export default function QuizPage() {
                         })}
                       </div>
                       {submitted && q.explanation && (
-                        <p className="text-xs text-gray-500 mt-2 italic">{q.explanation}</p>
+                        <ClickableText text={q.explanation} className="text-xs text-gray-500 mt-2 italic" />
                       )}
                     </GlassCard>
                   ))}

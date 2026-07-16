@@ -8,6 +8,7 @@ import AnimatedButton from '@/components/AnimatedButton';
 import LoadingScreen from '@/components/LoadingScreen';
 import { aiService } from '@/lib/ai';
 import { useAuth } from '@/hooks/useAuth';
+import ClickableText from '@/components/ClickableText';
 import {
   HiBeaker, HiRefresh, HiLightBulb,
   HiBookOpen, HiSparkles, HiChevronRight,
@@ -227,11 +228,11 @@ export default function Grammar() {
                             <HiRefresh className="w-3.5 h-3.5" /> Re-generate
                           </button>
                         </div>
-                        <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed mb-4">{lesson.introduction}</p>
+                        <ClickableText text={lesson.introduction} className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed mb-4" />
 
                         {lesson.explanation && (
                           <div className="p-4 bg-purple-50 dark:bg-purple-900/10 rounded-xl mb-4 border border-purple-100/30">
-                            <p className="text-gray-700 dark:text-gray-200 text-sm leading-relaxed whitespace-pre-line">{lesson.explanation}</p>
+                            <ClickableText text={lesson.explanation} className="text-gray-700 dark:text-gray-200 text-sm leading-relaxed whitespace-pre-line" />
                           </div>
                         )}
 
@@ -264,8 +265,8 @@ export default function Grammar() {
                         )}
 
                         {lesson.summary && (
-                          <div className="p-4 bg-green-50/50 dark:bg-green-900/10 border border-green-100/20 rounded-xl text-sm text-green-700 dark:text-green-300">
-                            {lesson.summary}
+                          <div className="p-4 bg-green-50/50 dark:bg-green-900/10 border border-green-100/20 rounded-xl">
+                            <ClickableText text={lesson.summary} className="text-sm text-green-700 dark:text-green-300" />
                           </div>
                         )}
                       </div>
@@ -328,9 +329,12 @@ export default function Grammar() {
                                   })}
                                 </div>
                               )}
-                              {submitted && q.explanation && (
-                                <p className="text-xs text-gray-400 mt-2 italic font-serif">Explanation: {q.explanation}</p>
-                              )}
+                                {submitted && q.explanation && (
+                                  <div className="text-xs text-gray-400 mt-2 italic font-serif">
+                                    <span className="not-italic font-semibold">Explanation: </span>
+                                    <ClickableText text={q.explanation} className="inline italic" />
+                                  </div>
+                                )}
                             </div>
                           ))}
                         </div>

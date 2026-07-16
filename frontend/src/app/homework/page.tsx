@@ -7,6 +7,7 @@ import GlassCard from '@/components/GlassCard';
 import AnimatedButton from '@/components/AnimatedButton';
 import LoadingScreen from '@/components/LoadingScreen';
 import ErrorState from '@/components/ErrorState';
+import ClickableText from '@/components/ClickableText';
 import { aiService } from '@/lib/ai';
 import {
   HiClipboard, HiSparkles, HiRefresh, HiCheckCircle,
@@ -62,7 +63,7 @@ export default function HomeworkPage() {
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <h2 className="text-xl font-bold text-gray-900 dark:text-white">{homework.title}</h2>
-                      <p className="text-sm text-gray-400 mt-1">{homework.description}</p>
+                      <ClickableText text={homework.description} className="text-sm text-gray-400 mt-1" />
                     </div>
                     <div className="text-right">
                       <span className="text-xs text-gray-400">⏱ {homework.estimatedTime || 20} min</span>
@@ -71,7 +72,7 @@ export default function HomeworkPage() {
 
                   {homework.teacherNote && (
                     <div className="p-3 bg-purple-50 dark:bg-purple-900/20 rounded-xl mb-4">
-                      <p className="text-sm text-purple-600 dark:text-purple-400">📝 {homework.teacherNote}</p>
+                      <ClickableText text={homework.teacherNote} className="text-sm text-purple-600 dark:text-purple-400" />
                     </div>
                   )}
                 </GlassCard>
@@ -92,8 +93,8 @@ export default function HomeworkPage() {
                             {ex.type}
                           </span>
                         </div>
-                        <p className="text-gray-900 dark:text-white font-medium mb-2">{ex.question}</p>
-                        <p className="text-sm text-gray-500">{ex.instructions}</p>
+                        <ClickableText text={ex.question} className="text-gray-900 dark:text-white font-medium mb-2" />
+                        <ClickableText text={ex.instructions} className="text-sm text-gray-500" />
                         {ex.hint && (
                           <p className="text-xs text-purple-500 mt-2">💡 Hint: {ex.hint}</p>
                         )}
@@ -107,7 +108,7 @@ export default function HomeworkPage() {
                     <h3 className="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
                       <HiPencil className="w-4 h-4 text-purple-500" /> Writing Task
                     </h3>
-                    <p className="text-gray-600 dark:text-gray-300">{homework.writingPrompt}</p>
+                    <ClickableText text={homework.writingPrompt} className="text-gray-600 dark:text-gray-300" />
                   </GlassCard>
                 )}
 
@@ -116,7 +117,7 @@ export default function HomeworkPage() {
                     <h3 className="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
                       <HiBookOpen className="w-4 h-4 text-purple-500" /> Reading
                     </h3>
-                    <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed">{homework.readingPassage}</p>
+                    <ClickableText text={homework.readingPassage} className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed" />
                   </GlassCard>
                 )}
 

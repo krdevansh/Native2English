@@ -9,6 +9,7 @@ import LoadingScreen from '@/components/LoadingScreen';
 import ErrorState from '@/components/ErrorState';
 import { aiService } from '@/lib/ai';
 import { useAuth } from '@/hooks/useAuth';
+import ClickableText from '@/components/ClickableText';
 import {
   HiPencil, HiLightBulb, HiCheckCircle, HiRefresh,
   HiDocumentText, HiMail, HiPaperAirplane,
@@ -157,7 +158,7 @@ export default function Writing() {
                   </div>
                 </div>
 
-                <p className="text-gray-700 dark:text-gray-200 text-sm mb-4">{lesson.lesson.introduction}</p>
+                <ClickableText text={lesson.lesson.introduction} className="text-gray-700 dark:text-gray-200 text-sm mb-4" />
 
                 {lesson.lesson.formatRules?.length > 0 && (
                   <div className="mb-4">
@@ -203,7 +204,7 @@ export default function Writing() {
                 {lesson.lesson.example && (
                   <GlassCard className="p-4 bg-gray-50 dark:bg-gray-800/50 border-0">
                     <h3 className="font-semibold text-gray-900 dark:text-white mb-2 text-sm">Example</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap">{lesson.lesson.example}</p>
+                    <ClickableText text={lesson.lesson.example} className="text-sm text-gray-600 dark:text-gray-300 whitespace-pre-wrap" />
                   </GlassCard>
                 )}
               </GlassCard>
@@ -213,7 +214,7 @@ export default function Writing() {
                   <HiLightBulb className="w-5 h-5 text-purple-500" />
                   <h3 className="font-semibold text-gray-900 dark:text-white">Your Writing Prompt</h3>
                 </div>
-                <p className="text-gray-700 dark:text-gray-200">{lesson.prompt}</p>
+                <ClickableText text={lesson.prompt} className="text-gray-700 dark:text-gray-200" />
               </GlassCard>
 
               {activeTab === 'write' && (
@@ -252,20 +253,20 @@ export default function Writing() {
               {result.correctedVersion && (
                 <GlassCard className="p-5 mb-4 border-green-400">
                   <h3 className="font-semibold text-green-600 mb-2">Corrected Version</h3>
-                  <p className="text-gray-700 dark:text-gray-200 text-sm">{result.correctedVersion}</p>
+                  <ClickableText text={result.correctedVersion} className="text-gray-700 dark:text-gray-200 text-sm" />
                 </GlassCard>
               )}
 
               {result.rewrittenVersion && (
                 <GlassCard className="p-5 mb-4 border-purple-400">
                   <h3 className="font-semibold text-purple-600 mb-2">Natural Rewrite</h3>
-                  <p className="text-gray-700 dark:text-gray-200 text-sm">{result.rewrittenVersion}</p>
+                  <ClickableText text={result.rewrittenVersion} className="text-gray-700 dark:text-gray-200 text-sm" />
                 </GlassCard>
               )}
 
               {result.overallFeedback && (
                 <GlassCard className="p-5 mb-4">
-                  <p className="text-gray-700 dark:text-gray-200">{result.overallFeedback}</p>
+                  <ClickableText text={result.overallFeedback} className="text-gray-700 dark:text-gray-200" />
                 </GlassCard>
               )}
 
@@ -280,7 +281,7 @@ export default function Writing() {
                           <span className="text-green-600 font-semibold ml-2">→ {m.correction}</span>
                         </p>
                         {m.explanation && (
-                          <p className="text-xs text-gray-500 mt-1">{m.explanation}</p>
+                          <ClickableText text={m.explanation} className="text-xs text-gray-500 mt-1" />
                         )}
                         {m.type && (
                           <span className={`inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-medium ${
@@ -333,7 +334,7 @@ export default function Writing() {
               {result.nextTask && (
                 <GlassCard className="p-4 mb-6 bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-800">
                   <p className="text-sm text-purple-600 dark:text-purple-400">
-                    <span className="font-semibold">Next task:</span> {result.nextTask}
+                    <span className="font-semibold">Next task:</span> <ClickableText text={result.nextTask} className="inline" />
                   </p>
                 </GlassCard>
               )}
