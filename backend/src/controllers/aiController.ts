@@ -257,10 +257,10 @@ export const generateNewGrammar = async (req: AuthRequest, res: Response): Promi
 
 export const generateNewVocabulary = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const { topic, count, nativeLanguage } = req.body;
+    const { topic, count, nativeLanguage, level: reqLevel } = req.body;
     const user = req.user!;
     const lang = nativeLanguage || getDefaultNativeLanguage(user);
-    const level = getDefaultLevel(user);
+    const level = reqLevel || getDefaultLevel(user);
 
     const vocab = await generateVocabulary({
       nativeLanguage: lang,

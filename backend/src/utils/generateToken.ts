@@ -1,7 +1,7 @@
 import jwt, { SignOptions } from 'jsonwebtoken';
 
 export const generateAccessToken = (id: string): string => {
-  const options: SignOptions = { expiresIn: process.env.JWT_EXPIRES_IN as any || '15m' };
+  const options: SignOptions = { expiresIn: process.env.JWT_EXPIRES_IN as any || '30d' };
   return jwt.sign({ id }, process.env.JWT_SECRET!, options);
 };
 

@@ -10,18 +10,21 @@ import ErrorState from '@/components/ErrorState';
 import { aiService } from '@/lib/ai';
 import { useAuth } from '@/hooks/useAuth';
 import {
-  HiTranslate, HiPlus, HiCheck, HiRefresh, HiSparkles,
-  HiAdjustments, HiSpeakerphone
+  HiTranslate, HiCheck, HiRefresh, HiSparkles,
 } from 'react-icons/hi';
+
+const levels = ['beginner', 'elementary', 'intermediate', 'advanced'] as const;
 
 const vocabTopics = [
   'General', 'Daily Life', 'Travel', 'Technology', 'Business',
-  'Health', 'Education', 'Food', 'Sports', 'Nature', 'Science', 'Art',
+  'Health', 'Education', 'Food', 'Sports', 'Nature', 'Science', 'Art', 'Custom',
 ];
 
 export default function Vocabulary() {
   const { user } = useAuth();
+  const [level, setLevel] = useState<string>('intermediate');
   const [topic, setTopic] = useState('General');
+  const [customTopic, setCustomTopic] = useState('');
   const [vocab, setVocab] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,13 +32,16 @@ export default function Vocabulary() {
   const [flipped, setFlipped] = useState<number | null>(null);
 
   const generateVocab = async () => {
+    const activeTopic = topic === 'Custom' ? customTopic.trim() : topic;
+    if (!activeTopic) { toast.error('Please enter a topic'); return; }
     setLoading(true);
     setError(null);
     try {
       const result = await aiService.generateVocabulary(
-        topic.toLowerCase(),
+        activeTopic.toLowerCase(),
         8,
-        user?.nativeLanguage
+        user?.nativeLanguage,
+        level
       );
       setVocab(result);
     } catch (err: any) {
@@ -76,6 +82,22 @@ export default function Vocabulary() {
             </div>
           </motion.div>
 
+          <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+            {levels.map((l) => (
+              <button
+                key={l}
+                onClick={() => setLevel(l)}
+                className={`px-4 py-1.5 rounded-xl text-xs font-medium capitalize whitespace-nowrap transition-all ${
+                  level === l
+                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25'
+                    : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-blue-100 dark:hover:bg-blue-900/20'
+                }`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+
           <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
             {vocabTopics.map((t) => (
               <button
@@ -91,6 +113,16 @@ export default function Vocabulary() {
               </button>
             ))}
           </div>
+
+          {topic === 'Custom' && (
+            <input
+              value={customTopic}
+              onChange={(e) => setCustomTopic(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') generateVocab(); }}
+              placeholder="Enter your topic..."
+              className="w-full p-3 mb-6 bg-white/50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/50 text-gray-900 dark:text-white placeholder-gray-400 text-sm"
+            />
+          )}
 
           <AnimatedButton onClick={generateVocab} variant="primary" className="mb-8">
             <HiSparkles className="w-5 h-5 mr-2" /> Generate AI Vocabulary

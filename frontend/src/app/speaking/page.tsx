@@ -40,8 +40,9 @@ export default function Speaking() {
   const [selectedQuestion, setSelectedQuestion] = useState(0);
   const [activeConversation, setActiveConversation] = useState<{ user: string; ai: string }[]>([]);
   const [selectedRoleplay, setSelectedRoleplay] = useState('teacher');
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const [liveTranscript, setLiveTranscript] = useState('');
+  const recognitionRef = useRef<any>(null);
+  const finalTranscriptRef = useRef('');
 
   const loadQuestions = async () => {
     setLoading(true);
@@ -65,25 +66,57 @@ export default function Speaking() {
 
   const startRecording = useCallback(async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      chunksRef.current = [];
+      const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      if (!SpeechRecognitionAPI) {
+        toast.error('Speech recognition not supported in this browser. Use Chrome or Edge.');
+        return;
+      }
 
-      mediaRecorder.ondataavailable = (e) => chunksRef.current.push(e.data);
-      mediaRecorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop());
+      const recognition = new SpeechRecognitionAPI();
+      recognition.lang = 'en-US';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognitionRef.current = recognition;
+      finalTranscriptRef.current = '';
+
+      recognition.onresult = (event: any) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscriptRef.current += transcript;
+          } else {
+            interim = transcript;
+          }
+        }
+        setLiveTranscript(finalTranscriptRef.current + interim);
+      };
+
+      recognition.onerror = () => {
+        setIsRecording(false);
+        toast.error('Speech recognition error. Please try again.');
+      };
+
+      recognition.onend = async () => {
+        setIsRecording(false);
+        setLiveTranscript('');
 
         if (mode === 'roleplay') {
-          const transcript = `(Voice input for ${roleplays.find((r) => r.id === selectedRoleplay)?.label} roleplay)`;
+          const transcript = finalTranscriptRef.current.trim() || `(Voice input for ${roleplays.find((r) => r.id === selectedRoleplay)?.label} roleplay)`;
           setActiveConversation((prev) => [...prev, { user: transcript, ai: 'Great response! Let me continue the conversation...' }]);
           toast.success('Response recorded');
         } else {
+          const transcript = finalTranscriptRef.current.trim();
+          if (!transcript) {
+            toast.error('No speech detected. Please speak into the microphone.');
+            return;
+          }
           const question = speakingQuestions?.questions?.[selectedQuestion]?.question || 'Introduce yourself.';
           setLoading(true);
           try {
             const data = await aiService.evaluateSpeaking(
-              `Speech response for: ${question}`,
+              transcript,
               question,
               user?.nativeLanguage
             );
@@ -100,17 +133,18 @@ export default function Speaking() {
         }
       };
 
-      mediaRecorder.start();
+      recognition.start();
       setIsRecording(true);
-      setTimeout(() => stopRecording(), 5000);
+      setTimeout(() => stopRecording(), 10000);
     } catch {
       toast.error('Microphone access required');
     }
   }, [mode, selectedRoleplay, selectedQuestion, speakingQuestions, user?.nativeLanguage]);
 
   const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
       setIsRecording(false);
     }
   }, []);
@@ -157,7 +191,7 @@ export default function Speaking() {
             {(['practice', 'roleplay', 'history'] as const).map((m) => (
               <button
                 key={m}
-                onClick={() => { setMode(m); setSubmitted(false); setResult(null); setError(null); if (m === 'practice') loadQuestions(); }}
+                onClick={() => { setMode(m); setSubmitted(false); setResult(null); setError(null); setLiveTranscript(''); if (m === 'practice') loadQuestions(); }}
                 className={`px-4 py-2 rounded-xl text-sm font-medium capitalize transition-all ${
                   mode === m ? 'bg-gradient-primary text-white shadow-lg' : 'glass text-gray-600 dark:text-gray-300'
                 }`}
@@ -239,6 +273,11 @@ export default function Speaking() {
                 </div>
                 <p className="text-sm text-gray-500 mt-2">{isRecording ? 'Recording... Tap to stop' : 'Tap to start recording'}</p>
                 <p className="text-xs text-gray-400 mt-1">{recordingsCount} recordings today</p>
+                {isRecording && liveTranscript && (
+                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-4 text-sm text-gray-600 dark:text-gray-400 italic max-w-md mx-auto">
+                    {liveTranscript}
+                  </motion.p>
+                )}
               </div>
 
               {error && <ErrorState message={error} onRetry={startRecording} />}

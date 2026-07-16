@@ -44,15 +44,15 @@ export const promptTemplates = {
       level: params.level,
       previousMistakes: params.previousMistakes,
     });
-    const isHindi = params.nativeLanguage.toLowerCase() === 'hindi';
+    const isEnglish = params.nativeLanguage.toLowerCase() === 'english';
     const historyText = params.history
       .map((h) => `${h.role === 'user' ? 'Student' : 'Teacher'}: ${h.content}`)
       .join('\n');
 
     const replyStyle = params.micActive
-      ? `Reply in PURE ENGLISH only. No Hindi or any other language.`
-      : isHindi
-        ? `Reply in simple English. For important words, include Hindi meaning and pronunciation in brackets like this: "word (हिंदी अर्थ: meaning, उच्चारण: pronunciation)"`
+      ? `Reply in PURE ENGLISH only. No ${params.nativeLanguage} or any other language.`
+      : !isEnglish
+        ? `Reply in simple English. For important words, include ${params.nativeLanguage} meaning and pronunciation in brackets like this: "word (${params.nativeLanguage} meaning: meaning, pronunciation: pronunciation)"`
         : `Reply in simple English. Be clear and conversational.`;
 
     const correctionRule = `If the student made a grammar or spelling mistake:
@@ -265,7 +265,16 @@ Return ONLY valid JSON:
     text: string;
     taskType?: string;
   }) => {
-    return `You are an AI English writing teacher. The student's native language is ${params.nativeLanguage}.
+    const isEnglish = params.nativeLanguage.toLowerCase() === 'english';
+    const nativeLang = params.nativeLanguage;
+    const langInstruction = !isEnglish
+      ? `Write feedback and explanations in English. For important words and key grammar concepts, include ${nativeLang} translation in brackets like this: "word (${nativeLang}: translation)".`
+      : '';
+    const explanationDesc = !isEnglish
+      ? `Detailed grammar explanation in simple English with ${nativeLang} translation in brackets for key terms`
+      : 'Detailed grammar explanation in simple English';
+
+    return `You are an AI English writing teacher. The student's native language is ${nativeLang}.
 Level: ${params.level}
 
 Student's writing:
@@ -273,13 +282,15 @@ Student's writing:
 
 Analyze the writing carefully. Correct grammar, spelling, and vocabulary. Provide natural rewrites. Explain every mistake.
 
+${langInstruction}
+
 Return ONLY valid JSON:
 {
   "score": 75,
   "originalText": "${params.text}",
   "correctedVersion": "The fully corrected version of their text",
   "mistakes": [
-    {"error": "original incorrect text", "correction": "corrected version", "explanation": "Detailed grammar explanation in simple English with translation in ${params.nativeLanguage}", "type": "grammar|spelling|vocabulary|style"}
+    {"error": "original incorrect text", "correction": "corrected version", "explanation": "${explanationDesc}", "type": "grammar|spelling|vocabulary|style"}
   ],
   "vocabularySuggestions": [
     {"word": "simple word used", "suggestion": "more advanced alternative", "explanation": "why this is better"}
@@ -297,7 +308,25 @@ Return ONLY valid JSON:
     level: string;
     type: string;
   }) => {
-    return `You are an AI English writing teacher. The student's native language is ${params.nativeLanguage}.
+    const isEnglish = params.nativeLanguage.toLowerCase() === 'english';
+    const nativeLang = params.nativeLanguage;
+    const langInstruction = !isEnglish
+      ? `Write the ENTIRE lesson in simple English. ONLY include ${nativeLang} translations in brackets for important words and key concepts like this: "word (${nativeLang}: translation)". Do NOT write full sentences or explanations in ${nativeLang}.`
+      : '';
+    const introDesc = !isEnglish
+      ? `Friendly introduction in simple English explaining what they will learn, with ${nativeLang} translations in brackets for key terms`
+      : 'Friendly introduction in simple English explaining what they will learn';
+    const formatDesc = !isEnglish
+      ? `Clear rule about format in simple English, with ${nativeLang} translation in brackets`
+      : 'Clear rule about format in simple English';
+    const tipSuffix = !isEnglish
+      ? `, include ${nativeLang} translation for key words`
+      : '';
+    const fixDesc = !isEnglish
+      ? `How to avoid it in English with ${nativeLang} in brackets`
+      : 'How to avoid it';
+
+    return `You are an AI English writing teacher. The student's native language is ${nativeLang}.
 Level: ${params.level}
 
 Teach the student how to write a ${params.type} at ${params.level} level.
@@ -309,19 +338,21 @@ First, provide a clear lesson explaining:
 4. Common mistakes to avoid
 5. A short example
 
-Then, provide ONE writing prompt/question appropriate for ${params.level} level that the student should write about.
+${langInstruction}
+
+Then, provide ONE writing prompt/question appropriate for ${params.level} level that the student should write about. The prompt must be in English only.
 
 Return ONLY valid JSON:
 {
   "lesson": {
     "title": "How to Write a ${params.type}",
-    "introduction": "Friendly introduction explaining what they will learn",
-    "formatRules": ["Clear rule about format with simple explanation in ${params.nativeLanguage}"],
-    "tips": ["Practical tip for writing better ${params.type}s at ${params.level} level"],
-    "commonMistakes": [{"mistake": "Common error", "fix": "How to avoid it"}],
+    "introduction": "${introDesc}",
+    "formatRules": ["${formatDesc}"],
+    "tips": ["Practical tip for writing better ${params.type}s at ${params.level} level${tipSuffix}"],
+    "commonMistakes": [{"mistake": "Common error", "fix": "${fixDesc}"}],
     "example": "A short example ${params.type} appropriate for ${params.level} level"
   },
-  "prompt": "A writing question/prompt for the student to write about, appropriate for ${params.level} level"
+  "prompt": "A writing question/prompt in English only for the student to write about, appropriate for ${params.level} level"
 }`;
   },
 
@@ -331,13 +362,24 @@ Return ONLY valid JSON:
     transcription: string;
     prompt: string;
   }) => {
-    return `You are an AI English speaking coach. The student's native language is ${params.nativeLanguage}.
+    const isEnglish = params.nativeLanguage.toLowerCase() === 'english';
+    const nativeLang = params.nativeLanguage;
+    const langInstructions = !isEnglish
+      ? `For important English words in feedback and tips, include ${nativeLang} meaning in brackets like this: "word (${nativeLang}: meaning)"`
+      : '';
+    const feedbackDesc = !isEnglish
+      ? `Detailed encouraging feedback in simple English, with ${nativeLang} meanings in brackets for key words`
+      : 'Detailed encouraging feedback in simple English';
+
+    return `You are an AI English speaking coach. The student's native language is ${nativeLang}.
 Level: ${params.level}
 
 Speaking prompt: "${params.prompt}"
 Student's spoken response: "${params.transcription}"
 
 Evaluate their speaking performance. Consider pronunciation clues from text, grammar, fluency, and confidence level.
+
+${langInstructions}
 
 Return ONLY valid JSON:
 {
@@ -347,7 +389,7 @@ Return ONLY valid JSON:
   "vocabularyScore": 75,
   "confidenceScore": 65,
   "overallScore": 73,
-  "feedback": "Detailed encouraging feedback in simple English",
+  "feedback": "${feedbackDesc}",
   "mistakes": [
     {"error": "what they said wrong", "correction": "correct version", "explanation": "grammar explanation in ${params.nativeLanguage}"}
   ],

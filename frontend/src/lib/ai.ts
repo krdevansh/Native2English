@@ -64,8 +64,8 @@ export const aiService = {
     return data;
   },
 
-  generateVocabulary: async (topic?: string, count?: number, nativeLanguage?: string): Promise<VocabularyResponse> => {
-    const { data } = await api.post<VocabularyResponse>('/ai/vocabulary', { topic, count, nativeLanguage });
+  generateVocabulary: async (topic?: string, count?: number, nativeLanguage?: string, level?: string): Promise<VocabularyResponse> => {
+    const { data } = await api.post<VocabularyResponse>('/ai/vocabulary', { topic, count, nativeLanguage, level });
     return data;
   },
 
