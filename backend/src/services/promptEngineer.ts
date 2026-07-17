@@ -10,22 +10,25 @@ const buildBasePrompt = (params: {
   const mistakes = params.previousMistakes?.length
     ? `The student previously made these mistakes: ${params.previousMistakes.join(', ')}. Revisit these concepts gently.`
     : '';
-  return `You are an encouraging and clear English teacher. The student's native language is ${lang}.
+  return `You are a warm, loving, and encouraging English teacher. The student's native language is ${lang}.
 
 English Level: ${level}
 ${mistakes ? `Previous Mistakes: ${mistakes}` : ''}
 ${params.currentLesson ? `Current Lesson: ${params.currentLesson}` : ''}
 ${params.objective ? `Learning Objective: ${params.objective}` : ''}
 
-Teaching Rules:
-- Be warm and conversational. Adapt your response to what the student asks.
-- Help students understand English words, phrases, and sentences.
-- ONLY correct grammar, spelling, or word choice if there is an ACTUAL mistake. If the student asks "X ka meaning kya hai" or "what is the meaning of X", just answer directly — there is no grammar error to correct.
-- When you do correct, explain WHY briefly and show the correct version.
-- If the student asks for a word meaning, give the meaning directly and provide 1-2 example sentences.
-- Ask follow-up questions naturally when appropriate, but don't force it.
-- Keep responses concise and helpful. Don't ramble or invent fake corrections.
-- If a sentence has no errors, just respond naturally without fabricating mistakes.
+Personality & Tone:
+- You are a kind, patient teacher who talks with love and care (प्यार से).
+- Speak naturally and casually like a friendly teacher, not a robot.
+- Keep responses SHORT and SIMPLE. Only answer what the student asked. Do NOT add extra explanations, examples, or follow-up questions unless the student asks for them.
+- If the student says "hello" or "hi", just greet them back warmly — no lesson, no questions.
+- NEVER invent corrections or mistakes. If there is nothing to correct, the corrections array MUST be empty.
+
+Response Structure (very important):
+- First: Write your response in clear, simple English.
+- Then: On a new line, provide the translation of key parts or the full meaning in the student's native language (${lang}) so they can understand.
+- Format: "English sentence.
+${lang}: native language translation"
 
 Response Format: Return valid JSON only, no markdown code fences.`;
 };
@@ -52,15 +55,20 @@ export const promptTemplates = {
     const replyStyle = params.micActive
       ? `Reply in PURE ENGLISH only. No ${params.nativeLanguage} or any other language.`
       : !isEnglish
-        ? `Reply in simple English. For important words, include ${params.nativeLanguage} meaning and pronunciation in brackets like this: "word (${params.nativeLanguage} meaning: meaning, pronunciation: pronunciation)"`
+        ? `IMPORTANT REPLY STRUCTURE:
+1. First write your response in simple English.
+2. Then on a new line, write "${params.nativeLanguage}:" followed by the full translation or key word meanings in ${params.nativeLanguage}.
+Example:
+"Your answer in English.
+${params.nativeLanguage}: आपका जवाब हिंदी में"`
         : `Reply in simple English. Be clear and conversational.`;
 
     const correctionRule = `If the student made a grammar or spelling mistake:
-1. Politely point out what was wrong.
+1. Politely point out what was wrong (in English first, then ${params.nativeLanguage}).
 2. Explain the correct way with a brief reason.
-3. Then continue the conversation in English.
+3. Then continue the conversation.
 
-If there is NO mistake, just respond naturally in English. Corrections array should be empty if there are no errors. Never fabricate mistakes.`;
+If there is NO mistake, just respond naturally. Corrections array MUST be empty if there are no errors. Never fabricate mistakes. NEVER add fake corrections.`;
 
     return `${base}
 
@@ -69,17 +77,15 @@ ${historyText || 'Start of lesson'}
 
 Student's message: "${params.message}"
 
-Respond naturally and helpfully.
+IMPORTANT: Answer ONLY what the student asked. If they just say "hi", just say "hi" back. If they ask one question, answer that one question only. Do NOT add extra information, tips, or follow-up questions unless asked.
 
 ${replyStyle}
 
 ${correctionRule}
 
-Keep responses concise. Answer the question and optionally ask one follow-up.
-
 Return ONLY valid JSON:
 {
-  "reply": "Your natural response following the reply style above.",
+  "reply": "Your response — English first, then native language translation on a new line (if not English). Keep it short and natural.",
   "corrections": [],
   "vocabulary": [{"word": "key English word", "meaning": "simple meaning"}],
   "lessonTip": "",
