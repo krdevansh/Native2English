@@ -647,4 +647,148 @@ Return ONLY valid JSON:
 }`;
   },
 
+  translationQuestion: (params: {
+    nativeLanguage: string;
+    topic: string;
+  }) => {
+    return `You are an AI English translation teacher. The student's native language is ${params.nativeLanguage}.
+Generate a translation practice task.
+
+Topic: ${params.topic}
+
+Requirements:
+1. Generate one natural sentence in the native language (${params.nativeLanguage}) that reflects the topic "${params.topic}".
+2. Define the correct English translation of this sentence.
+3. Provide a helpful hint in simple English or ${params.nativeLanguage} (e.g., key words to use).
+
+Return ONLY valid JSON matching this structure:
+{
+  "nativeSentence": "The sentence in ${params.nativeLanguage}",
+  "englishTranslationReference": "The correct English translation",
+  "hint": "A helpful tip/hint about the sentence structure or vocabulary to use"
+}`;
+  },
+
+  evaluateTranslation: (params: {
+    nativeLanguage: string;
+    topic: string;
+    nativeSentence: string;
+    englishTranslationReference: string;
+    userAnswer: string;
+  }) => {
+    return `You are an AI English translation teacher. The student's native language is ${params.nativeLanguage}.
+Judge the student's English translation of the native sentence.
+
+Topic: ${params.topic}
+Native Sentence: ${params.nativeSentence}
+Reference English Translation: ${params.englishTranslationReference}
+Student's Answer: ${params.userAnswer}
+
+Judge the student's translation:
+- Compare the student's answer with the reference translation.
+- Be encouraging but precise. Check for correct grammar, tenses, vocabulary, and spelling.
+- Provide a score from 0 to 100 based on accuracy.
+- Determine if the translation is "correct", "partially_correct", or "incorrect".
+- Provide alternative correct translations if any exist.
+- Provide a detailed explanation in English with translations in ${params.nativeLanguage} of key grammar components.
+
+Return ONLY valid JSON matching this structure:
+{
+  "isCorrect": true|false,
+  "status": "correct|partially_correct|incorrect",
+  "score": 85,
+  "explanation": "Detailed explanation explaining what is correct/incorrect, grammar points, and why",
+  "alternativeTranslations": ["Alternative correct sentence 1", "alternative correct sentence 2"]
+}`;
+  },
+
+  transformationQuestion: (params: {
+    nativeLanguage: string;
+    topic: string;
+    level: string;
+    mode: 'voice' | 'narration';
+  }) => {
+    const voicePrompt = params.mode === 'voice'
+      ? `Generate ONE sentence in ACTIVE VOICE appropriate for ${params.level} level.
+The student must transform it from active voice to passive voice.
+The sentence must be in English only.`
+      : `Generate ONE sentence in DIRECT SPEECH appropriate for ${params.level} level.
+The student must transform it from direct speech to indirect speech (reported speech).
+The sentence must be in English only.`;
+
+    const hintGuide = params.mode === 'voice'
+      ? `Helpful hint about transforming active to passive voice (e.g. identify the object, use correct form of "to be", past participle)`
+      : `Helpful hint about transforming direct to indirect speech (e.g. backshift tense, change pronouns, remove quotation marks)`;
+
+    return `You are an AI English transformation teacher. The student's native language is ${params.nativeLanguage}.
+Generate a sentence transformation exercise.
+
+Topic: ${params.topic}
+Level: ${params.level}
+Mode: ${params.mode === 'voice' ? 'Active to Passive Voice' : 'Direct to Indirect Speech'}
+
+${voicePrompt}
+
+Provide the correct transformed version as the reference answer.
+Include a helpful hint in simple English.
+
+Return ONLY valid JSON matching this structure:
+{
+  "originalSentence": "The sentence to transform (in English)",
+  "referenceAnswer": "The correct transformed version",
+  "hint": "${hintGuide}",
+  "type": "${params.mode === 'voice' ? 'active_to_passive' : 'direct_to_indirect'}"
+}`;
+  },
+
+  evaluateTransformation: (params: {
+    nativeLanguage: string;
+    topic: string;
+    level: string;
+    mode: 'voice' | 'narration';
+    originalSentence: string;
+    referenceAnswer: string;
+    userAnswer: string;
+  }) => {
+    const modeLabel = params.mode === 'voice' ? 'Active to Passive Voice' : 'Direct to Indirect Speech';
+    const checkPoints = params.mode === 'voice'
+      ? `- Correct identification of subject/object
+- Correct form of "to be" verb
+- Correct past participle usage
+- Correct tense agreement
+- Word order in passive voice`
+      : `- Correct tense backshifting
+- Pronoun changes
+- Removal of quotation marks
+- Use of "that" if needed
+- Correct word order for reported speech`;
+
+    return `You are an AI English transformation teacher. The student's native language is ${params.nativeLanguage}.
+Judge the student's sentence transformation.
+
+Topic: ${params.topic}
+Level: ${params.level}
+Mode: ${modeLabel}
+Original Sentence: ${params.originalSentence}
+Reference Transformation: ${params.referenceAnswer}
+Student's Answer: ${params.userAnswer}
+
+Judge the student's transformation:
+- Compare the student's answer with the reference transformation.
+- Be encouraging but precise. Check for:
+${checkPoints}
+- Provide a score from 0 to 100 based on accuracy.
+- Determine if the transformation is "correct", "partially_correct", or "incorrect".
+- Provide alternative correct transformations if any exist.
+- Provide a detailed explanation in simple English with key grammar points explained.
+
+Return ONLY valid JSON matching this structure:
+{
+  "isCorrect": true|false,
+  "status": "correct|partially_correct|incorrect",
+  "score": 85,
+  "explanation": "Detailed explanation of what is correct/incorrect and why",
+  "alternativeAnswers": ["Alternative correct transformation 1", "Alternative correct transformation 2"]
+}`;
+  },
 };

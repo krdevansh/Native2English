@@ -519,5 +519,104 @@ export const generateWordInfo = async (params: {
   });
 };
 
+export const generateTranslationQuestion = async (params: {
+  nativeLanguage: string;
+  topic: string;
+}): Promise<{
+  nativeSentence: string;
+  englishTranslationReference: string;
+  hint: string;
+}> => {
+  const prompt = promptTemplates.translationQuestion({
+    ...params,
+    nativeLanguage: getLanguageName(params.nativeLanguage),
+  });
+  const text = await askGemini(prompt);
+  return safeParse(text, {
+    nativeSentence: '',
+    englishTranslationReference: '',
+    hint: '',
+  });
+};
+
+export const evaluateTranslation = async (params: {
+  nativeLanguage: string;
+  topic: string;
+  nativeSentence: string;
+  englishTranslationReference: string;
+  userAnswer: string;
+}): Promise<{
+  isCorrect: boolean;
+  status: 'correct' | 'partially_correct' | 'incorrect';
+  score: number;
+  explanation: string;
+  alternativeTranslations: string[];
+}> => {
+  const prompt = promptTemplates.evaluateTranslation({
+    ...params,
+    nativeLanguage: getLanguageName(params.nativeLanguage),
+  });
+  const text = await askGemini(prompt);
+  return safeParse(text, {
+    isCorrect: false,
+    status: 'incorrect',
+    score: 0,
+    explanation: 'Could not evaluate translation. Please try again.',
+    alternativeTranslations: [],
+  });
+};
+
+export const generateTransformationQuestion = async (params: {
+  nativeLanguage: string;
+  topic: string;
+  level: string;
+  mode: 'voice' | 'narration';
+}): Promise<{
+  originalSentence: string;
+  referenceAnswer: string;
+  hint: string;
+  type: string;
+}> => {
+  const prompt = promptTemplates.transformationQuestion({
+    ...params,
+    nativeLanguage: getLanguageName(params.nativeLanguage),
+  });
+  const text = await askGemini(prompt);
+  return safeParse(text, {
+    originalSentence: '',
+    referenceAnswer: '',
+    hint: '',
+    type: params.mode === 'voice' ? 'active_to_passive' : 'direct_to_indirect',
+  });
+};
+
+export const evaluateTransformation = async (params: {
+  nativeLanguage: string;
+  topic: string;
+  level: string;
+  mode: 'voice' | 'narration';
+  originalSentence: string;
+  referenceAnswer: string;
+  userAnswer: string;
+}): Promise<{
+  isCorrect: boolean;
+  status: 'correct' | 'partially_correct' | 'incorrect';
+  score: number;
+  explanation: string;
+  alternativeAnswers: string[];
+}> => {
+  const prompt = promptTemplates.evaluateTransformation({
+    ...params,
+    nativeLanguage: getLanguageName(params.nativeLanguage),
+  });
+  const text = await askGemini(prompt);
+  return safeParse(text, {
+    isCorrect: false,
+    status: 'incorrect',
+    score: 0,
+    explanation: 'Could not evaluate transformation. Please try again.',
+    alternativeAnswers: [],
+  });
+};
 
 

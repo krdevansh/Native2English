@@ -30,12 +30,49 @@ export default function Vocabulary() {
   const [error, setError] = useState<string | null>(null);
   const [masteredWords, setMasteredWords] = useState<string[]>([]);
   const [flipped, setFlipped] = useState<number | null>(null);
+  const [exerciseAnswers, setExerciseAnswers] = useState<Record<number, string>>({});
+  const [exerciseResults, setExerciseResults] = useState<Record<number, boolean | null>>({});
+  const [revealedExercises, setRevealedExercises] = useState<Set<number>>(new Set());
+
+  const resetExercises = () => {
+    setExerciseAnswers({});
+    setExerciseResults({});
+    setRevealedExercises(new Set());
+  };
+
+  const handleExerciseAnswer = (idx: number, value: string) => {
+    setExerciseAnswers(prev => ({ ...prev, [idx]: value }));
+    if (exerciseResults[idx] !== undefined) {
+      setExerciseResults(prev => {
+        const next = { ...prev };
+        delete next[idx];
+        return next;
+      });
+    }
+  };
+
+  const checkExercise = (idx: number, correctAnswer: string) => {
+    const userAns = (exerciseAnswers[idx] || '').trim().toLowerCase();
+    const correct = correctAnswer.trim().toLowerCase();
+    const isCorrect = userAns === correct;
+    setExerciseResults(prev => ({ ...prev, [idx]: isCorrect }));
+    if (isCorrect) {
+      toast.success('Correct!');
+    } else {
+      toast.error('Not quite. Check the answer below.');
+    }
+  };
+
+  const revealExercise = (idx: number) => {
+    setRevealedExercises(prev => new Set(prev).add(idx));
+  };
 
   const generateVocab = async () => {
     const activeTopic = topic === 'Custom' ? customTopic.trim() : topic;
     if (!activeTopic) { toast.error('Please enter a topic'); return; }
     setLoading(true);
     setError(null);
+    resetExercises();
     try {
       const result = await aiService.generateVocabulary(
         activeTopic.toLowerCase(),
@@ -228,20 +265,90 @@ export default function Vocabulary() {
 
                 {vocab.practiceExercises?.length > 0 && (
                   <GlassCard className="p-5 mb-6">
-                    <h3 className="font-semibold text-gray-900 dark:text-white mb-3">Practice Exercises</h3>
-                    <div className="space-y-3">
-                      {vocab.practiceExercises.map((ex: any, i: number) => (
-                        <div key={i} className="p-3 bg-purple-50 dark:bg-purple-900/10 rounded-xl">
-                          <span className={`px-2 py-0.5 rounded-full text-xs font-medium mr-2 ${
-                            ex.type === 'match' ? 'bg-green-100 dark:bg-green-900/30 text-green-600' :
-                            ex.type === 'fill' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600' :
-                            'bg-purple-100 dark:bg-purple-900/30 text-purple-600'
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="font-semibold text-gray-900 dark:text-white">Practice Exercises</h3>
+                      <button
+                        onClick={resetExercises}
+                        className="text-xs text-purple-500 hover:text-purple-700 font-semibold"
+                      >
+                        Reset All
+                      </button>
+                    </div>
+                    <div className="space-y-4">
+                      {vocab.practiceExercises.map((ex: any, i: number) => {
+                        const result = exerciseResults[i];
+                        const revealed = revealedExercises.has(i);
+                        const userAns = exerciseAnswers[i] || '';
+                        const isFillOrSentence = ex.type === 'fill' || ex.type === 'sentence';
+                        return (
+                          <div key={i} className={`p-4 rounded-xl border transition-all ${
+                            result === true
+                              ? 'bg-green-50/50 dark:bg-green-950/10 border-green-300 dark:border-green-800'
+                              : result === false
+                              ? 'bg-red-50/50 dark:bg-red-950/10 border-red-300 dark:border-red-800'
+                              : 'bg-purple-50/30 dark:bg-purple-900/5 border-purple-100/50 dark:border-purple-900/20'
                           }`}>
-                            {ex.type}
-                          </span>
-                          <p className="text-sm text-gray-700 dark:text-gray-200 mt-1">{ex.question}</p>
-                        </div>
-                      ))}
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                ex.type === 'match' ? 'bg-green-100 dark:bg-green-900/30 text-green-600' :
+                                ex.type === 'fill' ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-600' :
+                                'bg-purple-100 dark:bg-purple-900/30 text-purple-600'
+                              }`}>
+                                {ex.type}
+                              </span>
+                              {result === true && (
+                                <span className="text-xs text-green-600 font-bold">✓ Correct</span>
+                              )}
+                              {result === false && (
+                                <span className="text-xs text-red-600 font-bold">✗ Incorrect</span>
+                              )}
+                            </div>
+
+                            <p className="text-sm text-gray-700 dark:text-gray-200 mb-3">{ex.question}</p>
+
+                            {isFillOrSentence && (
+                              <div className="flex gap-2">
+                                <input
+                                  type="text"
+                                  value={userAns}
+                                  onChange={(e) => handleExerciseAnswer(i, e.target.value)}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') checkExercise(i, ex.answer); }}
+                                  placeholder="Type your answer..."
+                                  disabled={result !== undefined}
+                                  className="flex-1 px-3 py-2 text-sm bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-gray-900 dark:text-white disabled:opacity-60"
+                                />
+                                {result === undefined && (
+                                  <button
+                                    onClick={() => checkExercise(i, ex.answer)}
+                                    disabled={!userAns.trim()}
+                                    className="px-4 py-2 text-xs font-bold bg-purple-600 hover:bg-purple-700 disabled:bg-gray-300 dark:disabled:bg-gray-700 text-white rounded-lg transition-colors"
+                                  >
+                                    Check
+                                  </button>
+                                )}
+                              </div>
+                            )}
+
+                            {!isFillOrSentence && result === undefined && !revealed && (
+                              <button
+                                onClick={() => revealExercise(i)}
+                                className="px-4 py-2 text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors"
+                              >
+                                Reveal Answer
+                              </button>
+                            )}
+
+                            {(revealed || result !== undefined) && (
+                              <div className="mt-3 pt-3 border-t border-gray-200/50 dark:border-gray-800">
+                                <p className="text-xs text-gray-500">
+                                  <span className="font-bold text-gray-700 dark:text-gray-300">Answer:</span>{' '}
+                                  <span className="text-purple-600 dark:text-purple-400 font-medium">{ex.answer}</span>
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </GlassCard>
                 )}

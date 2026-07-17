@@ -20,6 +20,10 @@ import {
   getLearningPlan,
   completeLesson,
   getWordInfo,
+  generateTranslationQuestionController,
+  evaluateTranslationAnswerController,
+  generateTransformationQuestionController,
+  evaluateTransformationAnswerController,
 } from '../controllers/aiController';
 
 const router = Router();
@@ -110,6 +114,40 @@ router.post('/word-info', protect, [
   body('nativeLanguage').optional().isString(),
   handleValidationErrors,
 ], getWordInfo);
+
+router.post('/translation/generate', protect, [
+  body('topic').notEmpty().withMessage('Topic is required'),
+  body('nativeLanguage').optional().isString(),
+  handleValidationErrors,
+], generateTranslationQuestionController);
+
+router.post('/translation/evaluate', protect, [
+  body('topic').notEmpty().withMessage('Topic is required'),
+  body('nativeSentence').notEmpty().withMessage('Native sentence is required'),
+  body('englishTranslationReference').notEmpty().withMessage('English translation reference is required'),
+  body('userAnswer').exists().withMessage('User answer is required'),
+  body('nativeLanguage').optional().isString(),
+  handleValidationErrors,
+], evaluateTranslationAnswerController);
+
+router.post('/transformation/generate', protect, [
+  body('topic').notEmpty().withMessage('Topic is required'),
+  body('level').notEmpty().withMessage('Level is required'),
+  body('mode').isIn(['voice', 'narration']).withMessage('Mode must be "voice" or "narration"'),
+  body('nativeLanguage').optional().isString(),
+  handleValidationErrors,
+], generateTransformationQuestionController);
+
+router.post('/transformation/evaluate', protect, [
+  body('topic').notEmpty().withMessage('Topic is required'),
+  body('level').notEmpty().withMessage('Level is required'),
+  body('mode').isIn(['voice', 'narration']).withMessage('Mode must be "voice" or "narration"'),
+  body('originalSentence').notEmpty().withMessage('Original sentence is required'),
+  body('referenceAnswer').notEmpty().withMessage('Reference answer is required'),
+  body('userAnswer').exists().withMessage('User answer is required'),
+  body('nativeLanguage').optional().isString(),
+  handleValidationErrors,
+], evaluateTransformationAnswerController);
 
 export default router;
 

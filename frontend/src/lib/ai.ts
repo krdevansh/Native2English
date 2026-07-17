@@ -103,4 +103,63 @@ export const aiService = {
     const { data } = await api.post<WordInfo>('/ai/word-info', { word, nativeLanguage });
     return data;
   },
+
+  generateTranslationQuestion: async (topic: string, nativeLanguage?: string): Promise<{
+    nativeSentence: string;
+    englishTranslationReference: string;
+    hint: string;
+  }> => {
+    const { data } = await api.post('/ai/translation/generate', { topic, nativeLanguage });
+    return data;
+  },
+
+  evaluateTranslation: async (params: {
+    topic: string;
+    nativeSentence: string;
+    englishTranslationReference: string;
+    userAnswer: string;
+    nativeLanguage?: string;
+  }): Promise<{
+    isCorrect: boolean;
+    status: 'correct' | 'partially_correct' | 'incorrect';
+    score: number;
+    explanation: string;
+    alternativeTranslations: string[];
+    xpEarned?: number;
+    coinsEarned?: number;
+  }> => {
+    const { data } = await api.post('/ai/translation/evaluate', params);
+    return data;
+  },
+
+  generateTransformationQuestion: async (topic: string, level: string, mode: 'voice' | 'narration', nativeLanguage?: string): Promise<{
+    originalSentence: string;
+    referenceAnswer: string;
+    hint: string;
+    type: string;
+  }> => {
+    const { data } = await api.post('/ai/transformation/generate', { topic, level, mode, nativeLanguage });
+    return data;
+  },
+
+  evaluateTransformation: async (params: {
+    topic: string;
+    level: string;
+    mode: 'voice' | 'narration';
+    originalSentence: string;
+    referenceAnswer: string;
+    userAnswer: string;
+    nativeLanguage?: string;
+  }): Promise<{
+    isCorrect: boolean;
+    status: 'correct' | 'partially_correct' | 'incorrect';
+    score: number;
+    explanation: string;
+    alternativeAnswers: string[];
+    xpEarned?: number;
+    coinsEarned?: number;
+  }> => {
+    const { data } = await api.post('/ai/transformation/evaluate', params);
+    return data;
+  },
 };

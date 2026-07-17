@@ -19,6 +19,10 @@ import {
   generateSpeakingQuestions,
   chatWithTeacher as geminiChatWithTeacher,
   generateWordInfo,
+  generateTranslationQuestion,
+  evaluateTranslation,
+  generateTransformationQuestion,
+  evaluateTransformation,
 } from '../services/geminiService';
 
 const handleAIError = (error: any, res: Response, fallback: string) => {
@@ -464,6 +468,142 @@ export const getWordInfo = async (req: AuthRequest, res: Response): Promise<void
     res.json(result);
   } catch (error: any) {
     handleAIError(error, res, 'Failed to fetch word meaning');
+  }
+};
+
+export const generateTranslationQuestionController = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { topic, nativeLanguage } = req.body;
+    if (!topic) {
+      res.status(400).json({ message: 'Topic is required' });
+      return;
+    }
+    const user = req.user!;
+    const lang = nativeLanguage || getDefaultNativeLanguage(user);
+
+    const result = await generateTranslationQuestion({
+      topic,
+      nativeLanguage: lang,
+    });
+
+    res.json(result);
+  } catch (error: any) {
+    handleAIError(error, res, 'Failed to generate translation question');
+  }
+};
+
+export const evaluateTranslationAnswerController = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { topic, nativeSentence, englishTranslationReference, userAnswer, nativeLanguage } = req.body;
+    if (!topic || !nativeSentence || !englishTranslationReference || userAnswer === undefined) {
+      res.status(400).json({ message: 'Missing required fields' });
+      return;
+    }
+    const user = req.user!;
+    const lang = nativeLanguage || getDefaultNativeLanguage(user);
+
+    const result = await evaluateTranslation({
+      topic,
+      nativeSentence,
+      englishTranslationReference,
+      userAnswer,
+      nativeLanguage: lang,
+    });
+
+    // Award XP and Coins if score > 0
+    if (result.score > 0) {
+      let gamification = await Gamification.findOne({ userId: user._id, nativeLanguage: user.nativeLanguage });
+      if (!gamification) {
+        gamification = await Gamification.create({ userId: user._id, nativeLanguage: user.nativeLanguage });
+      }
+      const xpEarned = result.score > 80 ? 15 : result.score > 50 ? 10 : 5;
+      gamification.xp += xpEarned;
+      gamification.coins += Math.floor(xpEarned / 2);
+      gamification.dailyProgress += xpEarned;
+      gamification.leaderboardScore = gamification.xp;
+      gamification.grammarScore = Math.max(gamification.grammarScore, result.score);
+      await gamification.save();
+      (result as any).xpEarned = xpEarned;
+      (result as any).coinsEarned = Math.floor(xpEarned / 2);
+    }
+
+    res.json(result);
+  } catch (error: any) {
+    handleAIError(error, res, 'Failed to evaluate translation answer');
+  }
+};
+
+export const generateTransformationQuestionController = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { topic, level, mode, nativeLanguage } = req.body;
+    if (!topic || !level || !mode) {
+      res.status(400).json({ message: 'Topic, level and mode are required' });
+      return;
+    }
+    if (!['voice', 'narration'].includes(mode)) {
+      res.status(400).json({ message: 'Mode must be "voice" or "narration"' });
+      return;
+    }
+    const user = req.user!;
+    const lang = nativeLanguage || getDefaultNativeLanguage(user);
+
+    const result = await generateTransformationQuestion({
+      topic,
+      level,
+      mode,
+      nativeLanguage: lang,
+    });
+
+    res.json(result);
+  } catch (error: any) {
+    handleAIError(error, res, 'Failed to generate transformation question');
+  }
+};
+
+export const evaluateTransformationAnswerController = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { topic, level, mode, originalSentence, referenceAnswer, userAnswer, nativeLanguage } = req.body;
+    if (!topic || !level || !mode || !originalSentence || !referenceAnswer || userAnswer === undefined) {
+      res.status(400).json({ message: 'Missing required fields' });
+      return;
+    }
+    if (!['voice', 'narration'].includes(mode)) {
+      res.status(400).json({ message: 'Mode must be "voice" or "narration"' });
+      return;
+    }
+    const user = req.user!;
+    const lang = nativeLanguage || getDefaultNativeLanguage(user);
+
+    const result = await evaluateTransformation({
+      topic,
+      level,
+      mode,
+      originalSentence,
+      referenceAnswer,
+      userAnswer,
+      nativeLanguage: lang,
+    });
+
+    // Award XP and Coins if score > 0
+    if (result.score > 0) {
+      let gamification = await Gamification.findOne({ userId: user._id, nativeLanguage: user.nativeLanguage });
+      if (!gamification) {
+        gamification = await Gamification.create({ userId: user._id, nativeLanguage: user.nativeLanguage });
+      }
+      const xpEarned = result.score > 80 ? 15 : result.score > 50 ? 10 : 5;
+      gamification.xp += xpEarned;
+      gamification.coins += Math.floor(xpEarned / 2);
+      gamification.dailyProgress += xpEarned;
+      gamification.leaderboardScore = gamification.xp;
+      gamification.grammarScore = Math.max(gamification.grammarScore, result.score);
+      await gamification.save();
+      (result as any).xpEarned = xpEarned;
+      (result as any).coinsEarned = Math.floor(xpEarned / 2);
+    }
+
+    res.json(result);
+  } catch (error: any) {
+    handleAIError(error, res, 'Failed to evaluate transformation answer');
   }
 };
 

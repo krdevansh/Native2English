@@ -7,6 +7,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 
 import api from '@/lib/api';
 
+import GlobalDictionaryPopup from '@/components/GlobalDictionaryPopup';
+
 function InnerProviders({ children }: { children: ReactNode }) {
   const isDark = useThemeStore((s) => s.isDark);
   const initialize = useAuthStore((s) => s.initialize);
@@ -48,6 +50,7 @@ function InnerProviders({ children }: { children: ReactNode }) {
       <Navbar />
       <main>{children}</main>
       <Toast />
+      <GlobalDictionaryPopup />
     </>
   );
 }

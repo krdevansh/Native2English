@@ -43,6 +43,31 @@
   }
 }
 
+/* Word click lookup - subtle hint that text is tappable for dictionary */
+.word-lookup-hint {
+  cursor: default;
+  text-decoration: none;
+}
+
+/* Dictionary popup safe area */
+#dictionary-popup {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Prevent text selection highlight on popup interactions */
+#dictionary-popup * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Safe area padding for modern mobile devices */
+@supports (padding: env(safe-area-inset-bottom)) {
+  #dictionary-popup {
+    padding-left: calc(1rem + env(safe-area-inset-left));
+    padding-right: calc(1rem + env(safe-area-inset-right));
+  }
+}
+
 ::-webkit-scrollbar {
   width: 6px;
 }
