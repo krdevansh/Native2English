@@ -11,6 +11,7 @@ import {
   generateNewListeningPassage,
   generateNewDictation,
   evaluateNewSpeaking,
+  speakingConversationController,
   generateNewGrammar,
   generateNewVocabulary,
   generateNewQuiz,
@@ -75,6 +76,15 @@ router.post('/speaking', protect, [
   body('prompt').notEmpty().withMessage('Speaking prompt is required'),
   handleValidationErrors,
 ], evaluateNewSpeaking);
+
+router.post('/speaking-conversation', protect, [
+  body('level').optional().isString(),
+  body('nativeLanguage').optional().isString(),
+  body('conversationHistory').optional().isArray(),
+  body('userTranscript').optional().isString(),
+  body('isFirstTurn').optional().isBoolean(),
+  handleValidationErrors,
+], speakingConversationController);
 
 router.post('/grammar', protect, [
   body('topic').notEmpty().withMessage('Grammar topic is required'),

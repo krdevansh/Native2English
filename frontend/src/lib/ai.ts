@@ -79,6 +79,30 @@ export const aiService = {
     return data;
   },
 
+  speakingConversation: async (params: {
+    level: string;
+    conversationHistory: { role: 'ai' | 'user'; content: string }[];
+    userTranscript?: string;
+    isFirstTurn?: boolean;
+    nativeLanguage?: string;
+  }): Promise<{
+    reply: string;
+    evaluation: {
+      pronunciationScore: number;
+      fluencyScore: number;
+      grammarScore: number;
+      vocabularyScore: number;
+      confidenceScore: number;
+      overallScore: number;
+      feedback: string;
+    };
+    mistakes: { error: string; correction: string; explanation: string }[];
+    encouragement: string;
+  }> => {
+    const { data } = await api.post('/ai/speaking-conversation', params);
+    return data;
+  },
+
   getSpeakingQuestions: async (topic?: string, count?: number): Promise<SpeakingQuestionsResponse> => {
     const { data } = await api.get<SpeakingQuestionsResponse>('/ai/speaking-questions', { params: { topic, count } });
     return data;

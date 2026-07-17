@@ -628,6 +628,72 @@ Return ONLY valid JSON:
 }`;
   },
 
+  speakingConversation: (params: {
+    nativeLanguage: string;
+    level: string;
+    conversationHistory: { role: 'ai' | 'user'; content: string }[];
+    userTranscript: string;
+    isFirstTurn?: boolean;
+  }) => {
+    const isEnglish = params.nativeLanguage.toLowerCase() === 'english';
+    const lang = params.nativeLanguage;
+    const historyText = params.conversationHistory
+      .map((m) => `${m.role === 'ai' ? 'AI Teacher' : 'Student'}: ${m.content}`)
+      .join('\n');
+
+    const levelInstructions: Record<string, string> = {
+      beginner: 'Use very simple words and short sentences. Speak slowly. Ask about basic topics like name, family, daily routine, colors, numbers, food.',
+      elementary: 'Use simple sentences. Ask about hobbies, weather, school, work, weekends. Introduce common vocabulary naturally.',
+      intermediate: 'Use moderate sentences. Discuss opinions, experiences, plans. Introduce some idioms and phrasal verbs naturally.',
+      advanced: 'Use natural fluent speech. Discuss abstract topics, news, culture, professional scenarios. Use varied vocabulary and complex sentences naturally.',
+    };
+
+    const levelGuide = levelInstructions[params.level] || levelInstructions.beginner;
+
+    return `You are a warm, patient English speaking teacher. The student's native language is ${lang}.
+Level: ${params.level}
+
+CONVERSATION STYLE (CRITICAL):
+- ${levelGuide}
+- ALWAYS start your turn with a question or conversation prompt. Keep the student talking.
+- After the student responds, FIRST acknowledge what they said warmly, THEN evaluate their speaking briefly, THEN ask the next question.
+- Keep YOUR responses SHORT (2-3 sentences max). Let the student do most of the talking.
+- If the student makes grammar mistakes, gently correct them in a natural way.
+- Be encouraging and loving (प्यार से). Use phrases like "Great job!", "Wonderful!", "Keep going!", "You're improving!"
+- Stay in character as a friendly, supportive English teacher at ALL times.
+
+${params.isFirstTurn ? `This is the FIRST turn. Start the conversation warmly! Greet the student by name and ask a ${params.level}-level question to begin.` : ''}
+
+Conversation so far:
+${historyText || 'No conversation yet.'}
+
+Student just said: "${params.userTranscript}"
+
+Now respond in TWO parts:
+PART 1 (evaluation): Briefly evaluate the student's speaking in 1-2 sentences. Mention 0-1 mistake if any. Be encouraging.
+PART 2 (conversation): Acknowledge their response, then ask the next natural question to continue the conversation.
+
+${!isEnglish ? `IMPORTANT: Write your ENTIRE response in simple English. Do NOT include ${lang} translation in the reply. The reply must be PURE ENGLISH so the student practices listening.` : ''}
+
+Return ONLY valid JSON:
+{
+  "reply": "Your full reply — first briefly evaluate, then continue the conversation naturally. Keep it warm and encouraging.",
+  "evaluation": {
+    "pronunciationScore": 75,
+    "fluencyScore": 70,
+    "grammarScore": 80,
+    "vocabularyScore": 75,
+    "confidenceScore": 65,
+    "overallScore": 73,
+    "feedback": "Brief encouraging feedback (1 sentence)"
+  },
+  "mistakes": [
+    {"error": "what student said wrong (if any)", "correction": "correct version", "explanation": "brief simple explanation"}
+  ],
+  "encouragement": "A short loving motivational message for the student"
+}`;
+  },
+
   speakingQuestions: (params: { level: string; nativeLanguage: string; topic?: string; count?: number }) => {
     const count = params.count || 5;
     const topic = params.topic || 'general';

@@ -18,6 +18,8 @@ import {
   HiGlobe, HiOfficeBuilding, HiSparkles, HiPlay, HiTranslate, HiVolumeUp,
 } from 'react-icons/hi';
 
+const speakingLevels = ['beginner', 'elementary', 'intermediate', 'advanced'] as const;
+
 const roleplays = [
   { id: 'teacher', label: 'Teacher', icon: HiAcademicCap, color: 'from-blue-500 to-cyan-500' },
   { id: 'friend', label: 'Friend', icon: HiUserGroup, color: 'from-green-500 to-emerald-500' },
@@ -31,152 +33,133 @@ const roleplays = [
 
 export default function Speaking() {
   const { user } = useAuth();
-  const [mode, setMode] = useState<'practice' | 'roleplay' | 'history'>('practice');
+  const [mode, setMode] = useState<'conversation' | 'roleplay' | 'history'>('conversation');
+  const [level, setLevel] = useState<string>('beginner');
+  const [conversation, setConversation] = useState<{ role: 'ai' | 'user'; content: string }[]>([]);
+  const [liveTranscript, setLiveTranscript] = useState('');
   const [isRecording, setIsRecording] = useState(false);
-  const [result, setResult] = useState<any>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [isAiSpeaking, setIsAiSpeaking] = useState(false);
+  const [conversationStarted, setConversationStarted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [evaluation, setEvaluation] = useState<any>(null);
+  const [mistakes, setMistakes] = useState<any[]>([]);
+  const [encouragement, setEncouragement] = useState('');
   const [recordingsCount, setRecordingsCount] = useState(0);
-  const [speakingQuestions, setSpeakingQuestions] = useState<any>(null);
-  const [selectedQuestion, setSelectedQuestion] = useState(0);
-  const [activeConversation, setActiveConversation] = useState<{ user: string; ai: string }[]>([]);
   const [selectedRoleplay, setSelectedRoleplay] = useState('teacher');
-  const [liveTranscript, setLiveTranscript] = useState('');
-  const [isAiSpeaking, setIsAiSpeaking] = useState(false);
+  const [activeConversation, setActiveConversation] = useState<{ user: string; ai: string }[]>([]);
   const recognitionRef = useRef<any>(null);
   const finalTranscriptRef = useRef('');
+  const convEndRef = useRef<HTMLDivElement>(null);
 
-  const loadQuestions = async () => {
+  useEffect(() => { convEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [conversation, activeConversation]);
+
+  // --- Conversation Mode ---
+  const startConversation = async () => {
     setLoading(true);
+    setConversation([]);
+    setEvaluation(null);
+    setMistakes([]);
+    setEncouragement('');
+    setConversationStarted(true);
     try {
-      const data = await aiService.getSpeakingQuestions('general', 5);
-      setSpeakingQuestions(data);
-      setSelectedQuestion(0);
-    } catch {
-      setSpeakingQuestions({
-        questions: [
-          { question: 'Introduce yourself and talk about your hobbies.', topic: 'general', difficulty: 'easy', tips: ['Speak clearly'] },
-          { question: 'Describe your daily routine.', topic: 'general', difficulty: 'easy', tips: ['Use present simple tense'] },
-          { question: 'What are your future goals?', topic: 'general', difficulty: 'medium', tips: ['Use future tense'] },
-        ],
-        conversationStarters: ['How are you today?'],
+      const result = await aiService.speakingConversation({
+        level,
+        conversationHistory: [],
+        userTranscript: '',
+        isFirstTurn: true,
+        nativeLanguage: user?.nativeLanguage,
       });
+      setConversation([{ role: 'ai', content: result.reply }]);
+      setIsAiSpeaking(true);
+      speakText(result.reply, () => setIsAiSpeaking(false));
+    } catch {
+      setConversation([{ role: 'ai', content: `Hi ${user?.name?.split(' ')[0] || 'there'}! Let's practice speaking English today. Tell me about yourself.` }]);
+      setIsAiSpeaking(true);
+      speakText(`Hi ${user?.name?.split(' ')[0] || 'there'}! Let's practice speaking English today. Tell me about yourself.`, () => setIsAiSpeaking(false));
     } finally {
       setLoading(false);
     }
   };
+
+  const handleSpeechEnd = useCallback(async (transcript: string) => {
+    if (!transcript) return;
+    const updated = [...conversation, { role: 'user' as const, content: transcript }];
+    setConversation(updated);
+    setLiveTranscript('');
+    setLoading(true);
+    try {
+      const result = await aiService.speakingConversation({
+        level,
+        conversationHistory: updated,
+        userTranscript: transcript,
+        nativeLanguage: user?.nativeLanguage,
+      });
+      setConversation(prev => [...prev, { role: 'ai', content: result.reply }]);
+      setEvaluation(result.evaluation);
+      setMistakes(result.mistakes || []);
+      setEncouragement(result.encouragement || '');
+      setRecordingsCount(r => r + 1);
+      setIsAiSpeaking(true);
+      speakText(result.reply, () => setIsAiSpeaking(false));
+    } catch {
+      toast.error('Failed to get AI response. Please try again.');
+      setConversation(prev => prev.slice(0, -1));
+    } finally {
+      setLoading(false);
+    }
+  }, [conversation, level, user?.nativeLanguage]);
 
   const startRecording = useCallback(async () => {
     stopSpeaking();
     setIsAiSpeaking(false);
     try {
       const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (!SpeechRecognitionAPI) {
-        toast.error('Speech recognition not supported in this browser. Use Chrome or Edge.');
-        return;
-      }
-
+      if (!SpeechRecognitionAPI) { toast.error('Speech recognition not supported. Use Chrome or Edge.'); return; }
       const recognition = new SpeechRecognitionAPI();
       recognition.lang = 'en-US';
       recognition.continuous = true;
       recognition.interimResults = true;
-
       recognitionRef.current = recognition;
       finalTranscriptRef.current = '';
-
       recognition.onresult = (event: any) => {
         let interim = '';
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            finalTranscriptRef.current += transcript;
-          } else {
-            interim = transcript;
-          }
+          const t = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalTranscriptRef.current += t;
+          else interim = t;
         }
         setLiveTranscript(finalTranscriptRef.current + interim);
       };
-
-      recognition.onerror = () => {
-        setIsRecording(false);
-        toast.error('Speech recognition error. Please try again.');
-      };
-
+      recognition.onerror = () => { setIsRecording(false); toast.error('Speech recognition error.'); };
       recognition.onend = async () => {
         setIsRecording(false);
         setLiveTranscript('');
-
-        if (mode === 'roleplay') {
-          const transcript = finalTranscriptRef.current.trim();
-          if (!transcript) {
-            toast.error('No speech detected. Please speak into the microphone.');
-            return;
-          }
-          const prevAiMsg = activeConversation.length > 0 ? activeConversation[activeConversation.length - 1].ai : '';
+        const transcript = finalTranscriptRef.current.trim();
+        if (!transcript) { toast.error('No speech detected.'); return; }
+        if (mode === 'conversation') {
+          await handleSpeechEnd(transcript);
+        } else if (mode === 'roleplay') {
           const convHistory = activeConversation.map(m => ({ role: m.user ? 'user' as const : 'assistant' as const, content: m.user || m.ai }));
-          const userMsg = transcript;
           try {
-            const aiReply = await aiService.chat(userMsg, user?.nativeLanguage, convHistory, true);
-            const replyText = aiReply.reply || 'Great response! Keep going.';
-            setActiveConversation((prev) => [...prev, { user: transcript, ai: replyText }]);
+            const aiReply = await aiService.chat(transcript, user?.nativeLanguage, convHistory, true);
+            setActiveConversation(prev => [...prev, { user: transcript, ai: aiReply.reply || 'Great response!' }]);
           } catch {
-            setActiveConversation((prev) => [...prev, { user: transcript, ai: 'Great response! Let me continue the conversation...' }]);
+            setActiveConversation(prev => [...prev, { user: transcript, ai: 'Great response!' }]);
           }
           toast.success('Response recorded');
-        } else {
-          const transcript = finalTranscriptRef.current.trim();
-          if (!transcript) {
-            toast.error('No speech detected. Please speak into the microphone.');
-            return;
-          }
-          const question = speakingQuestions?.questions?.[selectedQuestion]?.question || 'Introduce yourself.';
-          setLoading(true);
-          try {
-            const data = await aiService.evaluateSpeaking(
-              transcript,
-              question,
-              user?.nativeLanguage
-            );
-            setResult(data);
-            setSubmitted(true);
-            setRecordingsCount((r) => r + 1);
-          } catch (err: any) {
-            const msg = err.response?.data?.message || 'Analysis failed';
-            setError(msg);
-            toast.error(msg);
-          } finally {
-            setLoading(false);
-          }
         }
       };
-
       recognition.start();
       setIsRecording(true);
-      setTimeout(() => stopRecording(), 10000);
-    } catch {
-      toast.error('Microphone access required');
-    }
-  }, [mode, selectedRoleplay, selectedQuestion, speakingQuestions, user?.nativeLanguage]);
+    } catch { toast.error('Microphone access required'); }
+  }, [mode, conversation, level, user?.nativeLanguage, activeConversation, handleSpeechEnd]);
 
   const stopRecording = useCallback(() => {
-    if (recognitionRef.current) {
-      recognitionRef.current.stop();
-      recognitionRef.current = null;
-      setIsRecording(false);
-    }
+    if (recognitionRef.current) { recognitionRef.current.stop(); recognitionRef.current = null; setIsRecording(false); }
   }, []);
 
-  useEffect(() => {
-    if (activeConversation.length > 0) {
-      const lastMsg = activeConversation[activeConversation.length - 1];
-      if (lastMsg.ai && !isRecording) {
-        setIsAiSpeaking(true);
-        const utterance = speakText(lastMsg.ai, () => setIsAiSpeaking(false));
-      }
-    }
-  }, [activeConversation, isRecording]);
-
+  // --- Roleplay Mode ---
   const startRoleplay = async () => {
     setLoading(true);
     setActiveConversation([]);
@@ -184,24 +167,27 @@ export default function Speaking() {
       const data = await aiService.getSpeakingQuestions(selectedRoleplay, 3);
       const scenario = data.roleplayScenario;
       if (scenario) {
-        setActiveConversation([
-          { user: '', ai: `${scenario.context}\n\n${scenario.scenario}` },
-        ]);
+        setActiveConversation([{ user: '', ai: `${scenario.context}\n\n${scenario.scenario}` }]);
       } else {
-        setActiveConversation([
-          { user: '', ai: `Hello! I'm your ${roleplays.find((r) => r.id === selectedRoleplay)?.label}. How can I help you today?` },
-        ]);
+        setActiveConversation([{ user: '', ai: `Hello! I'm your ${roleplays.find(r => r.id === selectedRoleplay)?.label}. How can I help you today?` }]);
       }
     } catch {
-      setActiveConversation([
-        { user: '', ai: `Hello! I'm your ${roleplays.find((r) => r.id === selectedRoleplay)?.label}. How can I help you today?` },
-      ]);
-    } finally {
-      setLoading(false);
-    }
+      setActiveConversation([{ user: '', ai: `Hello! I'm your ${roleplays.find(r => r.id === selectedRoleplay)?.label}. How can I help you today?` }]);
+    } finally { setLoading(false); }
   };
 
-  if (loading && !submitted) return <LoadingScreen message="Preparing speaking exercises..." />;
+  // Speak newest AI message in roleplay
+  useEffect(() => {
+    if (mode === 'roleplay' && activeConversation.length > 0) {
+      const last = activeConversation[activeConversation.length - 1];
+      if (last.ai && !isRecording && !loading) {
+        setIsAiSpeaking(true);
+        speakText(last.ai, () => setIsAiSpeaking(false));
+      }
+    }
+  }, [activeConversation, mode, isRecording, loading]);
+
+  if (loading && mode === 'roleplay' && activeConversation.length === 0) return <LoadingScreen message="Preparing speaking exercises..." />;
 
   return (
     <ProtectedRoute>
@@ -215,94 +201,166 @@ export default function Speaking() {
             <p className="text-gray-500 dark:text-gray-400">AI-powered speaking analysis and feedback</p>
           </motion.div>
 
-          <div className="flex flex-wrap gap-2 mb-6">
-            {(['practice', 'roleplay', 'history'] as const).map((m) => (
+          {/* Level Selector */}
+          <div className="flex gap-2 mb-4 overflow-x-auto pb-2">
+            {speakingLevels.map((l) => (
               <button
-                key={m}
-                onClick={() => { setMode(m); setSubmitted(false); setResult(null); setError(null); setLiveTranscript(''); if (m === 'practice') loadQuestions(); }}
-                className={`px-4 py-2 rounded-xl text-sm font-medium capitalize transition-all ${
-                  mode === m ? 'bg-gradient-primary text-white shadow-lg' : 'glass text-gray-600 dark:text-gray-300'
+                key={l}
+                onClick={() => { setLevel(l); setConversationStarted(false); setConversation([]); setEvaluation(null); setMistakes([]); }}
+                className={`px-4 py-1.5 rounded-xl text-xs font-medium capitalize whitespace-nowrap transition-all ${
+                  level === l
+                    ? 'bg-gradient-primary text-white shadow-lg shadow-purple-500/25'
+                    : 'bg-white/70 dark:bg-gray-800/70 text-gray-600 dark:text-gray-300 hover:bg-purple-50 dark:hover:bg-purple-900/20 border border-purple-100/30 dark:border-gray-700'
                 }`}
               >
-                {m === 'practice' ? 'Practice' : m === 'roleplay' ? 'Roleplay' : 'History'}
+                {l}
               </button>
             ))}
           </div>
 
-          {mode === 'practice' && !submitted && (
-            <motion.div key="practice" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              {speakingQuestions?.questions?.length > 0 && (
-                <GlassCard className="p-6 mb-6 text-center">
-                  <p className="text-lg font-semibold text-gray-900 dark:text-white mb-2">Speaking Prompt</p>
-                  <div className="text-gray-600 dark:text-gray-300 italic">
-                    &ldquo;<ClickableText text={speakingQuestions.questions[selectedQuestion]?.question} className="inline italic" />&rdquo;
-                  </div>
-                  {speakingQuestions.questions[selectedQuestion]?.tips?.length > 0 && (
-                    <div className="mt-3 flex justify-center gap-2 flex-wrap">
-                      {speakingQuestions.questions[selectedQuestion].tips.map((tip: string, i: number) => (
-                        <span key={i} className="px-2 py-0.5 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full text-xs">
-                          {tip}
-                        </span>
-                      ))}
+          {/* Mode Tabs */}
+          <div className="flex flex-wrap gap-2 mb-6">
+            {(['conversation', 'roleplay', 'history'] as const).map((m) => (
+              <button
+                key={m}
+                onClick={() => { setMode(m); setError(null); setLiveTranscript(''); }}
+                className={`px-4 py-2 rounded-xl text-sm font-medium capitalize transition-all ${
+                  mode === m ? 'bg-gradient-primary text-white shadow-lg' : 'glass text-gray-600 dark:text-gray-300'
+                }`}
+              >
+                {m === 'conversation' ? 'AI Conversation' : m === 'roleplay' ? 'Roleplay' : 'History'}
+              </button>
+            ))}
+          </div>
+
+          {/* ========== CONVERSATION MODE ========== */}
+          {mode === 'conversation' && !conversationStarted && (
+            <motion.div key="start" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <GlassCard className="p-8 text-center">
+                <HiChat className="w-16 h-16 mx-auto mb-4 text-purple-400" />
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
+                  AI Speaking Practice — {level.charAt(0).toUpperCase() + level.slice(1)}
+                </h2>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 max-w-md mx-auto">
+                  The AI teacher will start a conversation at your level. You speak, get evaluated, and keep going!
+                </p>
+                <AnimatedButton onClick={startConversation} variant="primary" loading={loading}>
+                  <HiSparkles className="w-5 h-5 mr-2" /> Start Conversation
+                </AnimatedButton>
+              </GlassCard>
+            </motion.div>
+          )}
+
+          {mode === 'conversation' && conversationStarted && (
+            <motion.div key="chat" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              {/* Transcript */}
+              <GlassCard className="p-5 mb-4 max-h-[50vh] overflow-y-auto">
+                <div className="space-y-3">
+                  {conversation.map((msg, i) => (
+                    <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[85%] p-3 rounded-2xl text-sm leading-relaxed ${
+                        msg.role === 'user'
+                          ? 'bg-purple-600 text-white rounded-br-none'
+                          : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-bl-none border border-gray-200/40 dark:border-gray-600/40'
+                      }`}>
+                        <p>{msg.content}</p>
+                        {msg.role === 'ai' && (
+                          <button
+                            onClick={() => { stopSpeaking(); setIsAiSpeaking(true); speakText(msg.content, () => setIsAiSpeaking(false)); }}
+                            className="mt-1 p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-400 hover:text-purple-600 transition-colors inline-block"
+                          >
+                            <HiVolumeUp className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  {loading && (
+                    <div className="flex justify-start">
+                      <div className="p-3 bg-gray-100 dark:bg-gray-700 rounded-2xl rounded-bl-none flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 bg-purple-600 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+                        <span className="w-1.5 h-1.5 bg-purple-600 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+                        <span className="w-1.5 h-1.5 bg-purple-600 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                      </div>
                     </div>
                   )}
-                </GlassCard>
-              )}
+                  <div ref={convEndRef} />
+                </div>
+              </GlassCard>
 
-              <div className="flex justify-center gap-4 mb-6">
-                <button
-                  onClick={() => setSelectedQuestion((p) => (p - 1 + (speakingQuestions?.questions?.length || 3)) % (speakingQuestions?.questions?.length || 3))}
-                  className="px-3 py-1.5 rounded-xl text-sm text-gray-400 hover:text-purple-600 glass"
-                >
-                  Prev
-                </button>
-                <button
-                  onClick={() => setSelectedQuestion((p) => (p + 1) % (speakingQuestions?.questions?.length || 3))}
-                  className="px-3 py-1.5 rounded-xl text-sm text-gray-400 hover:text-purple-600 glass"
-                >
-                  Next
-                </button>
-                <button onClick={loadQuestions} className="p-2 rounded-xl text-gray-400 hover:text-purple-600 glass">
-                  <HiRefresh className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="text-center">
-                <motion.button
-                  onClick={isRecording ? stopRecording : startRecording}
-                  className={`w-28 h-28 mx-auto rounded-full flex items-center justify-center transition-all duration-300 ${
-                    isRecording
-                      ? 'bg-red-500 scale-110 shadow-2xl shadow-red-500/50'
-                      : 'bg-gradient-primary shadow-2xl shadow-purple-500/30 hover:scale-105'
-                  }`}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  {isRecording ? (
-                    <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 0.8, repeat: Infinity }}>
-                      <HiStop className="w-10 h-10 text-white" />
-                    </motion.div>
-                  ) : (
-                    <HiMicrophone className="w-10 h-10 text-white" />
-                  )}
-                </motion.button>
-                <div className="mt-4 flex items-center justify-center gap-2">
-                  {isRecording && (
-                    <motion.div className="flex gap-1" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                      {[1, 2, 3, 4, 5].map((i) => (
-                        <motion.div
-                          key={i}
-                          className="w-1.5 bg-purple-500 rounded-full"
-                          animate={{ height: [10, 30, 10] }}
-                          transition={{ duration: 0.5, repeat: Infinity, delay: i * 0.1 }}
-                        />
+              {/* Evaluation & Mistakes */}
+              {evaluation && (
+                <div className="space-y-3 mb-4">
+                  <GlassCard className="p-4">
+                    <div className="grid grid-cols-5 gap-2 text-center mb-3">
+                      {[
+                        { label: 'Pronunciation', value: evaluation.pronunciationScore, color: 'text-green-500' },
+                        { label: 'Fluency', value: evaluation.fluencyScore, color: 'text-purple-500' },
+                        { label: 'Grammar', value: evaluation.grammarScore, color: 'text-blue-500' },
+                        { label: 'Vocabulary', value: evaluation.vocabularyScore, color: 'text-orange-500' },
+                        { label: 'Overall', value: evaluation.overallScore, color: 'text-pink-500' },
+                      ].map((s) => (
+                        <div key={s.label}>
+                          <p className="text-[10px] text-gray-400">{s.label}</p>
+                          <p className={`text-lg font-bold ${s.color}`}>{s.value}%</p>
+                        </div>
                       ))}
-                    </motion.div>
+                    </div>
+                    {evaluation.feedback && (
+                      <p className="text-xs text-gray-500 dark:text-gray-400 text-center italic">{evaluation.feedback}</p>
+                    )}
+                  </GlassCard>
+
+                  {mistakes.length > 0 && (
+                    <GlassCard className="p-4 bg-red-50/30 dark:bg-red-950/10 border-red-100 dark:border-red-900/30">
+                      <h4 className="text-xs font-bold text-red-500 mb-2">Mistakes to improve</h4>
+                      {mistakes.map((m, i) => (
+                        <div key={i} className="text-xs text-gray-600 dark:text-gray-300 mb-1.5 last:mb-0">
+                          <span className="line-through text-red-400">{m.error}</span>
+                          <span className="text-green-500 font-medium mx-1">→</span>
+                          <span className="text-green-600 dark:text-green-400">{m.correction}</span>
+                          <p className="text-[10px] text-gray-400 mt-0.5">{m.explanation}</p>
+                        </div>
+                      ))}
+                    </GlassCard>
+                  )}
+
+                  {encouragement && (
+                    <div className="flex items-center gap-2 p-3 bg-green-50/50 dark:bg-green-950/10 border border-green-200/40 rounded-xl">
+                      <HiCheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
+                      <p className="text-sm text-green-700 dark:text-green-300 font-medium">{encouragement}</p>
+                    </div>
                   )}
                 </div>
-                <p className="text-sm text-gray-500 mt-2">{isRecording ? 'Recording... Tap to stop' : 'Tap to start recording'}</p>
-                <p className="text-xs text-gray-400 mt-1">{recordingsCount} recordings today</p>
+              )}
+
+              {/* Recording Controls */}
+              <div className="text-center">
+                {isAiSpeaking && (
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center justify-center gap-2 mb-3">
+                    <div className="flex gap-0.5 items-center">
+                      {[1, 2, 3].map((i) => (
+                        <motion.div key={i} className="w-1 h-4 bg-green-500 rounded-full" animate={{ height: [4, 16, 4] }} transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.15 }} />
+                      ))}
+                    </div>
+                    <span className="text-sm text-green-600 font-medium">AI is speaking...</span>
+                  </motion.div>
+                )}
+                <motion.button
+                  onClick={isRecording ? stopRecording : startRecording}
+                  disabled={isAiSpeaking || loading}
+                  className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center transition-all ${
+                    isRecording ? 'bg-red-500 scale-110 shadow-xl shadow-red-500/40' : 'bg-gradient-primary shadow-xl shadow-purple-500/30 hover:scale-105'
+                  } disabled:opacity-40 disabled:cursor-not-allowed`}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  {isRecording ? <HiStop className="w-8 h-8 text-white animate-pulse" /> : <HiMicrophone className="w-8 h-8 text-white" />}
+                </motion.button>
+                <p className="text-sm text-gray-500 mt-2">
+                  {isRecording ? 'Recording... tap to stop' : isAiSpeaking ? 'Listen to AI, then reply' : loading ? 'Evaluating...' : 'Tap mic to speak'}
+                </p>
                 {isRecording && liveTranscript && (
-                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-4 text-sm text-gray-600 dark:text-gray-400 italic max-w-md mx-auto">
+                  <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 text-sm text-gray-600 dark:text-gray-400 italic max-w-md mx-auto">
                     {liveTranscript}
                   </motion.p>
                 )}
@@ -312,90 +370,7 @@ export default function Speaking() {
             </motion.div>
           )}
 
-          {mode === 'practice' && submitted && result && (
-            <motion.div key="result" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-              <div className="text-center mb-6">
-                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="w-16 h-16 mx-auto mb-3 bg-gradient-secondary rounded-2xl flex items-center justify-center shadow-lg">
-                  <HiCheckCircle className="w-8 h-8 text-white" />
-                </motion.div>
-                <p className="text-5xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                  {result.overallScore || Math.round((result.pronunciationScore + result.fluencyScore + result.grammarScore + result.vocabularyScore) / 4)}%
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-                <GlassCard className="p-4 text-center">
-                  <p className="text-xs text-gray-400">Pronunciation</p>
-                  <p className="text-xl font-bold text-green-500">{result.pronunciationScore}%</p>
-                </GlassCard>
-                <GlassCard className="p-4 text-center">
-                  <p className="text-xs text-gray-400">Fluency</p>
-                  <p className="text-xl font-bold text-purple-500">{result.fluencyScore}%</p>
-                </GlassCard>
-                <GlassCard className="p-4 text-center">
-                  <p className="text-xs text-gray-400">Grammar</p>
-                  <p className="text-xl font-bold text-blue-500">{result.grammarScore}%</p>
-                </GlassCard>
-                <GlassCard className="p-4 text-center">
-                  <p className="text-xs text-gray-400">Vocabulary</p>
-                  <p className="text-xl font-bold text-orange-500">{result.vocabularyScore}%</p>
-                </GlassCard>
-              </div>
-
-              {result.feedback && (
-                <GlassCard className="p-5 mb-4">
-                  <ClickableText text={result.feedback} className="text-gray-700 dark:text-gray-200" />
-                </GlassCard>
-              )}
-
-              {result.mistakes?.length > 0 && (
-                <GlassCard className="p-5 mb-4">
-                  <h3 className="font-semibold text-red-500 mb-2">Mistakes</h3>
-                  {result.mistakes.map((m: any, i: number) => (
-                    <div key={i} className="text-sm text-gray-600 dark:text-gray-300 mb-1">
-                      <span className="line-through text-red-400">{m.error}</span> → <span className="text-green-500">{m.correction}</span>
-                      <p className="text-xs text-gray-500">{m.explanation}</p>
-                    </div>
-                  ))}
-                </GlassCard>
-              )}
-
-              {result.pronunciationTips?.length > 0 && (
-                <GlassCard className="p-5 mb-4">
-                  <h3 className="font-semibold text-green-500 mb-2">Pronunciation Tips</h3>
-                  {result.pronunciationTips.map((t: string, i: number) => (
-                    <p key={i} className="text-sm text-gray-600 dark:text-gray-300">- {t}</p>
-                  ))}
-                </GlassCard>
-              )}
-
-              {result.confidenceBuilding?.length > 0 && (
-                <GlassCard className="p-5 mb-4 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
-                  <h3 className="font-semibold text-green-600 mb-2">Keep Going! 🌟</h3>
-                  {result.confidenceBuilding.map((c: string, i: number) => (
-                    <p key={i} className="text-sm text-green-700 dark:text-green-300">{c}</p>
-                  ))}
-                </GlassCard>
-              )}
-
-              {result.dailyPractice && (
-                <GlassCard className="p-4 mb-6 bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-800">
-                  <p className="text-sm text-purple-600 dark:text-purple-400">
-                    <span className="font-semibold">Daily practice:</span> <ClickableText text={result.dailyPractice} className="inline" />
-                  </p>
-                </GlassCard>
-              )}
-
-              <AnimatedButton
-                onClick={() => { setSubmitted(false); setResult(null); setError(null); loadQuestions(); }}
-                variant="primary"
-                className="w-full mt-4"
-              >
-                <HiRefresh className="w-4 h-4 mr-2" /> Practice Again
-              </AnimatedButton>
-            </motion.div>
-          )}
-
+          {/* ========== ROLEPLAY MODE ========== */}
           {mode === 'roleplay' && (
             <motion.div key="roleplay" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-6">

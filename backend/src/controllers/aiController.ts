@@ -23,6 +23,7 @@ import {
   evaluateTranslation,
   generateTransformationQuestion,
   evaluateTransformation,
+  generateSpeakingConversation,
 } from '../services/geminiService';
 
 const handleAIError = (error: any, res: Response, fallback: string) => {
@@ -233,6 +234,31 @@ export const evaluateNewSpeaking = async (req: AuthRequest, res: Response): Prom
     res.json(result);
   } catch (error: any) {
     handleAIError(error, res, 'Failed to evaluate speaking');
+  }
+};
+
+export const speakingConversationController = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { level, nativeLanguage, conversationHistory, userTranscript, isFirstTurn } = req.body;
+    if (!userTranscript && !isFirstTurn) {
+      res.status(400).json({ message: 'User transcript or isFirstTurn is required' });
+      return;
+    }
+    const user = req.user!;
+    const lang = nativeLanguage || getDefaultNativeLanguage(user);
+    const speakingLevel = level || getDefaultLevel(user);
+
+    const result = await generateSpeakingConversation({
+      nativeLanguage: lang,
+      level: speakingLevel,
+      conversationHistory: conversationHistory || [],
+      userTranscript: userTranscript || '',
+      isFirstTurn: !!isFirstTurn,
+    });
+
+    res.json(result);
+  } catch (error: any) {
+    handleAIError(error, res, 'Failed to process speaking conversation');
   }
 };
 

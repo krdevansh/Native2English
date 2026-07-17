@@ -278,6 +278,47 @@ export const evaluateSpeaking = async (params: {
   });
 };
 
+export const generateSpeakingConversation = async (params: {
+  nativeLanguage: string;
+  level: string;
+  conversationHistory: { role: 'ai' | 'user'; content: string }[];
+  userTranscript: string;
+  isFirstTurn?: boolean;
+}): Promise<{
+  reply: string;
+  evaluation: {
+    pronunciationScore: number;
+    fluencyScore: number;
+    grammarScore: number;
+    vocabularyScore: number;
+    confidenceScore: number;
+    overallScore: number;
+    feedback: string;
+  };
+  mistakes: { error: string; correction: string; explanation: string }[];
+  encouragement: string;
+}> => {
+  const prompt = promptTemplates.speakingConversation({
+    ...params,
+    nativeLanguage: getLanguageName(params.nativeLanguage),
+  });
+  const text = await askGemini(prompt);
+  return safeParse(text, {
+    reply: 'Great job! Keep practicing and you will improve quickly.',
+    evaluation: {
+      pronunciationScore: 70,
+      fluencyScore: 70,
+      grammarScore: 70,
+      vocabularyScore: 70,
+      confidenceScore: 65,
+      overallScore: 69,
+      feedback: 'Good effort! Keep practicing.',
+    },
+    mistakes: [],
+    encouragement: 'You are doing great! Keep going!',
+  });
+};
+
 export const generateGrammarLesson = async (params: {
   nativeLanguage: string;
   level: string;
